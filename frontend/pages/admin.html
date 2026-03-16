@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel – SwiftCourier</title>
+  <link rel="stylesheet" href="../css/styles.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo">🚀 <span>Swift</span>Courier</div>
+  <div class="nav-links">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="admin.html" class="active">Admin Panel</a>
+  </div>
+  <div class="nav-user" id="nav-user"></div>
+</nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="dashboard.html"><span class="icon">🏠</span> Dashboard</a></li>
+      <li><a href="admin.html" class="active"><span class="icon">⚙️</span> Admin Panel</a></li>
+      <li><a href="track-parcel.html"><span class="icon">📍</span> Track Parcel</a></li>
+    </ul>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h1>⚙️ Admin Panel</h1>
+      <p>Manage all couriers and update delivery statuses</p>
+    </div>
+
+    <div id="alert-box"></div>
+
+    <!-- STATS -->
+    <div class="dashboard-stats" id="admin-stats">
+      <div class="dash-stat">
+        <div class="stat-icon">📦</div>
+        <div class="stat-info"><div class="value" id="a-total">-</div><div class="label">Total Orders</div></div>
+      </div>
+      <div class="dash-stat">
+        <div class="stat-icon">🚚</div>
+        <div class="stat-info"><div class="value" id="a-active">-</div><div class="label">Active</div></div>
+      </div>
+      <div class="dash-stat">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info"><div class="value" id="a-delivered">-</div><div class="label">Delivered</div></div>
+      </div>
+    </div>
+
+    <!-- ALL COURIERS TABLE -->
+    <div class="table-container">
+      <div class="table-header">
+        <h3>All Couriers</h3>
+        <input type="text" id="search-input" placeholder="Search by tracking ID..." class="form-control" style="width:220px;" oninput="filterTable()"/>
+      </div>
+      <div id="admin-table">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- UPDATE STATUS MODAL -->
+<div class="modal-overlay" id="status-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Update Delivery Status</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Tracking ID</label>
+      <input type="text" id="modal-tracking-id" class="form-control" readonly/>
+    </div>
+    <div class="form-group">
+      <label>New Status</label>
+      <select id="modal-status" class="form-control">
+        <option value="BOOKED">Booked</option>
+        <option value="PICKED_UP">Picked Up</option>
+        <option value="IN_TRANSIT">In Transit</option>
+        <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
+        <option value="DELIVERED">Delivered</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Current Location</label>
+      <input type="text" id="modal-location" class="form-control" placeholder="e.g. Mumbai Warehouse"/>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="submitStatusUpdate()">Update Status</button>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/app.js"></script>
+<script>
+  requireAuth(['ADMIN']);
+  renderNavUser();
+
+  let allCouriers = [];
+
+  loadAdminData();
+
+  async function loadAdminData() {
+    try {
+      allCouriers = await api.getAllCouriers();
+      document.getElementById('a-total').textContent = allCouriers.length;
+      document.getElementById('a-active').textContent = allCouriers.filter(c => c.status !== 'DELIVERED').length;
+      document.getElementById('a-delivered').textContent = allCouriers.filter(c => c.status === 'DELIVERED').length;
+      renderTable(allCouriers);
+    } catch (err) {
+      showAlert('alert-box', 'Failed to load data: ' + err.message);
+    }
+  }
+
+  function renderTable(couriers) {
+    if (!couriers.length) {
+      document.getElementById('admin-table').innerHTML =
+        `<div style="text-align:center;padding:3rem;color:var(--text-muted);">No couriers found.</div>`;
+      return;
+    }
+    document.getElementById('admin-table').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Tracking ID</th>
+            <th>Sender</th>
+            <th>Receiver</th>
+            <th>Destination</th>
+            <th>Weight</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${couriers.map(c => `
+            <tr>
+              <td><code style="color:var(--primary)">${c.trackingId}</code></td>
+              <td>${c.sender?.name || '-'}</td>
+              <td>${c.receiverName}</td>
+              <td>${c.destination}</td>
+              <td>${c.weight} kg</td>
+              <td>₹${c.price}</td>
+              <td>${getStatusBadge(c.status)}</td>
+              <td style="display:flex;gap:0.5rem;">
+                <button class="btn btn-primary btn-sm" onclick="openModal('${c.trackingId}', '${c.status}')">Update</button>
+                <a href="track-parcel.html?id=${c.trackingId}" class="btn btn-secondary btn-sm">Track</a>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function filterTable() {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    renderTable(allCouriers.filter(c =>
+      c.trackingId.toLowerCase().includes(q) ||
+      c.receiverName.toLowerCase().includes(q) ||
+      c.destination.toLowerCase().includes(q)
+    ));
+  }
+
+  function openModal(trackingId, currentStatus) {
+    document.getElementById('modal-tracking-id').value = trackingId;
+    document.getElementById('modal-status').value = currentStatus;
+    document.getElementById('modal-location').value = '';
+    document.getElementById('status-modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('status-modal').classList.remove('open');
+  }
+
+  async function submitStatusUpdate() {
+    const trackingId = document.getElementById('modal-tracking-id').value;
+    const status = document.getElementById('modal-status').value;
+    const location = document.getElementById('modal-location').value || 'Unknown';
+
+    try {
+      await api.updateStatus(trackingId, status, location);
+      closeModal();
+      showAlert('alert-box', `Status updated to ${status} for ${trackingId}`, 'success');
+      loadAdminData();
+    } catch (err) {
+      showAlert('alert-box', 'Update failed: ' + err.message);
+    }
+  }
+
+  // Close modal on overlay click
+  document.getElementById('status-modal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+</script>
+</body>
+</html>
