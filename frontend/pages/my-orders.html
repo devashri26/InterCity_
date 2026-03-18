@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Orders – SwiftCourier</title>
+  <link rel="stylesheet" href="../css/styles.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo">🚀 <span>Swift</span>Courier</div>
+  <div class="nav-links">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="book-courier.html">Book Courier</a>
+    <a href="my-orders.html" class="active">My Orders</a>
+  </div>
+  <div class="nav-user" id="nav-user"></div>
+</nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="dashboard.html"><span class="icon">🏠</span> Dashboard</a></li>
+      <li><a href="book-courier.html"><span class="icon">📦</span> Book Courier</a></li>
+      <li><a href="track-parcel.html"><span class="icon">📍</span> Track Parcel</a></li>
+      <li><a href="my-orders.html" class="active"><span class="icon">📋</span> My Orders</a></li>
+    </ul>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h1>📋 My Orders</h1>
+      <p>All your courier bookings in one place</p>
+    </div>
+
+    <!-- FILTER TABS -->
+    <div style="display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm filter-btn" data-filter="ALL" onclick="filterOrders('ALL')">All</button>
+      <button class="btn btn-secondary btn-sm filter-btn" data-filter="BOOKED" onclick="filterOrders('BOOKED')">Booked</button>
+      <button class="btn btn-secondary btn-sm filter-btn" data-filter="IN_TRANSIT" onclick="filterOrders('IN_TRANSIT')">In Transit</button>
+      <button class="btn btn-secondary btn-sm filter-btn" data-filter="DELIVERED" onclick="filterOrders('DELIVERED')">Delivered</button>
+    </div>
+
+    <div id="orders-container">
+      <div class="spinner"></div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/app.js"></script>
+<script>
+  requireAuth();
+  renderNavUser();
+
+  let allOrders = [];
+
+  loadOrders();
+
+  async function loadOrders() {
+    try {
+      allOrders = await api.getMyCouriers();
+      renderOrders(allOrders);
+    } catch (err) {
+      document.getElementById('orders-container').innerHTML =
+        `<div class="alert alert-danger">Failed to load orders: ${err.message}</div>`;
+    }
+  }
+
+  function filterOrders(status) {
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.className = b.dataset.filter === status
+        ? 'btn btn-primary btn-sm filter-btn'
+        : 'btn btn-secondary btn-sm filter-btn';
+    });
+    const filtered = status === 'ALL' ? allOrders : allOrders.filter(o => o.status === status);
+    renderOrders(filtered);
+  }
+
+  function renderOrders(orders) {
+    if (!orders.length) {
+      document.getElementById('orders-container').innerHTML = `
+        <div style="text-align:center;padding:4rem;color:var(--text-muted);">
+          <div style="font-size:3rem;margin-bottom:1rem;">📭</div>
+          <p>No orders found. <a href="book-courier.html" style="color:var(--primary);">Book a courier!</a></p>
+        </div>`;
+      return;
+    }
+
+    document.getElementById('orders-container').innerHTML = `
+      <div style="display:grid;gap:1rem;">
+        ${orders.map(o => `
+          <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+            <div style="display:flex;align-items:center;gap:1rem;">
+              <div style="font-size:2rem;">${getStatusIcon(o.status)}</div>
+              <div>
+                <div style="font-weight:700;color:var(--primary);font-size:1rem;">${o.trackingId}</div>
+                <div style="color:var(--text-muted);font-size:0.85rem;">To: ${o.receiverName} · ${o.destination}</div>
+                <div style="color:var(--text-muted);font-size:0.8rem;">${formatDate(o.createdAt)}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+              <div style="text-align:right;">
+                <div style="font-weight:700;color:var(--white);">₹${o.price}</div>
+                <div style="color:var(--text-muted);font-size:0.8rem;">${o.weight} kg · ${o.parcelType}</div>
+              </div>
+              ${getStatusBadge(o.status)}
+              <a href="track-parcel.html?id=${o.trackingId}" class="btn btn-secondary btn-sm">Track</a>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+</script>
+</body>
+</html>

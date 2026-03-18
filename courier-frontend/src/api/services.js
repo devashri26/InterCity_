@@ -1,0 +1,30 @@
+import api from './axios';
+
+export const authAPI = {
+  register: (data) => api.post('/auth/register', data),
+  login: (data) => api.post('/auth/login', data),
+};
+
+export const courierAPI = {
+  create: (data) => api.post('/courier', data),
+  getAll: () => api.get('/courier'),
+  getMy: () => api.get('/courier/my'),
+  getByTracking: (id) => api.get(`/courier/${id}`),
+  updateStatus: (trackingId, status, location) =>
+    api.put(`/courier/status/${trackingId}`, { status, location }),
+};
+
+export const trackingAPI = {
+  track: (trackingId) => api.get(`/tracking/${trackingId}`),
+};
+
+export const deliveryAPI = {
+  getAvailable: () => api.get('/delivery/available'),
+  accept: (trackingId) => api.post(`/delivery/accept/${trackingId}`),
+  getMyDeliveries: () => api.get('/delivery/my'),
+  updateStatus: (trackingId, status, location) =>
+    api.put('/delivery/status', { trackingId, status, location }),
+  generateOtp: (trackingId) => api.post(`/delivery/otp/${trackingId}`),
+  confirmDelivery: (trackingId, otp) =>
+    api.post(`/delivery/confirm/${trackingId}`, { otp }),
+};
