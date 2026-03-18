@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import BookCourier from './pages/BookCourier';
 import TrackParcel from './pages/TrackParcel';
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/track" element={<TrackParcel />} />
             <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
             <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+            <Route path="/reset-password" element={<GuestRoute><ResetPassword /></GuestRoute>} />
             <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
             <Route path="/book" element={<PrivateRoute roles={['CUSTOMER','ADMIN']}><BookCourier /></PrivateRoute>} />
             <Route path="/orders" element={<PrivateRoute><MyOrders /></PrivateRoute>} />

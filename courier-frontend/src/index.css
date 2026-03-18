@@ -255,3 +255,11 @@ footer .footer-logo { color: var(--primary); font-weight: 700; font-size: 1.1rem
 }
 .otp-input:focus { outline: none; border-color: var(--accent); }
 .modal-actions { display: flex; gap: 0.8rem; margin-top: 1.2rem; justify-content: center; }
+
+/* Forgot Password Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.modal-content { background: var(--card); border-radius: 16px; padding: 2rem; width: 90%; max-width: 420px; border: 1px solid rgba(108,99,255,0.2); position: relative; box-shadow: var(--shadow); }
+.modal-close { position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; transition: var(--transition); }
+.modal-close:hover { color: var(--text); }
+.modal-content h3 { font-size: 1.3rem; margin-bottom: 1.5rem; color: var(--white); }
+.modal-content p { color: var(--text-muted); font-size: 0.9rem; }
