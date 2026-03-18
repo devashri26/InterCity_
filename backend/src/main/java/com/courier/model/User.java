@@ -21,6 +21,9 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Role role = Role.CUSTOMER;
 
+    private String resetToken;
+    private Long resetTokenExpiry;
+
     public enum Role { CUSTOMER, DELIVERY_AGENT, ADMIN }
 
     public Long getUserId() { return userId; }
@@ -35,4 +38,8 @@ public class User {
     public void setPhone(String phone) { this.phone = phone; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
+    public String getResetToken() { return resetToken; }
+    public void setResetToken(String resetToken) { this.resetToken = resetToken; }
+    public Long getResetTokenExpiry() { return resetTokenExpiry; }
+    public void setResetTokenExpiry(Long resetTokenExpiry) { this.resetTokenExpiry = resetTokenExpiry; }
 }
