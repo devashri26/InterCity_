@@ -3,6 +3,8 @@ import api from './axios';
 export const authAPI = {
   register: (data) => api.post('/auth/register', data),
   login: (data) => api.post('/auth/login', data),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (email, token, newPassword) => api.post('/auth/reset-password', { email, token, newPassword }),
 };
 
 export const courierAPI = {
@@ -27,4 +29,8 @@ export const deliveryAPI = {
   generateOtp: (trackingId) => api.post(`/delivery/otp/${trackingId}`),
   confirmDelivery: (trackingId, otp) =>
     api.post(`/delivery/confirm/${trackingId}`, { otp }),
+};
+
+export const chatAPI = {
+  getChat: (trackingId) => api.get(`/chat/${trackingId}`),
 };

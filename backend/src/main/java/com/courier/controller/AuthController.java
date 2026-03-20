@@ -3,6 +3,8 @@ package com.courier.controller;
 import com.courier.dto.AuthResponse;
 import com.courier.dto.LoginRequest;
 import com.courier.dto.RegisterRequest;
+import com.courier.dto.ForgotPasswordRequest;
+import com.courier.dto.ResetPasswordRequest;
 import com.courier.service.AuthService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -22,5 +24,17 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest req) {
         return ResponseEntity.ok(authService.login(req));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(@RequestBody ForgotPasswordRequest req) {
+        authService.forgotPassword(req);
+        return ResponseEntity.ok("Password reset email sent successfully");
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequest req) {
+        authService.resetPassword(req);
+        return ResponseEntity.ok("Password reset successfully");
     }
 }
