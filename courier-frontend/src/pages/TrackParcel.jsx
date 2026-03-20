@@ -5,6 +5,8 @@ import Navbar from '../components/Navbar';
 import StatusBadge from '../components/StatusBadge';
 import LiveMap from '../components/LiveMap';
 import AgentSimulator from '../components/AgentSimulator';
+import ChatBox from '../components/ChatBox';
+import { useAuth } from '../context/AuthContext';
 
 const STATUSES = ['BOOKED','PICKED_UP','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED'];
 const STATUS_LABELS = { BOOKED:'Booked', PICKED_UP:'Picked Up', IN_TRANSIT:'In Transit', OUT_FOR_DELIVERY:'Out for Delivery', DELIVERED:'Delivered' };
@@ -16,6 +18,7 @@ function formatDate(d) {
 }
 
 export default function TrackParcel() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [input, setInput] = useState(searchParams.get('id') || '');
   const [courier, setCourier] = useState(null);
@@ -34,7 +37,7 @@ export default function TrackParcel() {
     try {
       const [c, h] = await Promise.all([courierAPI.getByTracking(trackId), trackingAPI.track(trackId)]);
       setCourier(c.data); setHistory(h.data);
-    } catch (_) { setNotFound(true); }
+    } catch (err) { void err; setNotFound(true); }
     finally { setLoading(false); }
   };
 
@@ -134,6 +137,57 @@ export default function TrackParcel() {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* CONTACT + CHAT */}
+          <div className="card" style={{ marginTop: '1.2rem', padding: '1rem' }}>
+            <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:'1rem', marginBottom:'0.6rem' }}>
+              <h3 style={{ margin:0 }}>📞 Contact</h3>
+            </div>
+
+            <div style={{ display:'flex', gap:'0.6rem', flexWrap:'wrap', marginBottom:'0.6rem' }}>
+              {/* Customer view: show Agent number */}
+              {user?.role !== 'DELIVERY_AGENT' && courier?.assignedAgent?.phone && (
+                <a
+                  className="btn btn-secondary"
+                  style={{ textDecoration: 'none' }}
+                  href={`tel:${courier.assignedAgent.phone.replace(/[^0-9+]/g, '')}`}
+                >
+                  Call Agent ({courier.assignedAgent.phone})
+                </a>
+              )}
+
+              {/* Agent view: show Customer number */}
+              {user?.role === 'DELIVERY_AGENT' && courier?.receiverPhone && (
+                <a
+                  className="btn btn-secondary"
+                  style={{ textDecoration: 'none' }}
+                  href={`tel:${String(courier.receiverPhone).replace(/[^0-9+]/g, '')}`}
+                >
+                  Call Customer ({courier.receiverPhone})
+                </a>
+              )}
+
+              {/* Fallback message if appropriate phone is missing */}
+              {user?.role === 'DELIVERY_AGENT' && !courier?.receiverPhone && (
+                <span style={{ color:'var(--text-muted)', fontSize:'0.85rem', alignSelf:'center' }}>
+                  Customer phone not available yet
+                </span>
+              )}
+              {user?.role !== 'DELIVERY_AGENT' && !courier?.assignedAgent?.phone && (
+                <span style={{ color:'var(--text-muted)', fontSize:'0.85rem', alignSelf:'center' }}>
+                  Agent will be available after acceptance
+                </span>
+              )}
+            </div>
+
+            {user && courier?.assignedAgent ? (
+              <ChatBox trackingId={courier.trackingId} />
+            ) : (
+              <div style={{ color:'var(--text-muted)', fontSize:'0.9rem' }}>
+                Login and wait for the agent to accept the parcel to start chatting.
+              </div>
+            )}
           </div>
         </div>
       )}
