@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
 import { deliveryAPI } from '../api/services';
+import { Link } from 'react-router-dom';
 
 export default function AgentDashboard() {
   const [tab, setTab] = useState('available');
@@ -141,6 +142,25 @@ export default function AgentDashboard() {
                   <div><span>📦 Type:</span> {c.parcelType} — {c.weight}kg</div>
                 </div>
                 <div className="action-row">
+                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
+                    <Link
+                      to={`/track?id=${c.trackingId}`}
+                      className="btn btn-secondary"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      💬 Chat
+                    </Link>
+                    {c.receiverPhone && (
+                      <a
+                        className="btn btn-secondary"
+                        style={{ textDecoration: 'none' }}
+                        href={`tel:${c.receiverPhone.replace(/[^0-9+]/g, '')}`}
+                      >
+                        📞 Call Receiver ({c.receiverPhone})
+                      </a>
+                    )}
+                  </div>
+
                   {nextStatus(c.status) && (
                     <button className="btn btn-secondary"
                             onClick={() => handleStatusUpdate(c.trackingId, nextStatus(c.status), c.destination)}>
