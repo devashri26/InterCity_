@@ -2,58 +2,160 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/services';
 import { useAuth } from '../context/AuthContext';
+import './Login.css';
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  const validate = () => {
+    const e = {};
+    if (!form.email.trim()) {
+      e.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      e.email = 'Enter a valid email address';
+    }
+    if (!form.password) {
+      e.password = 'Password is required';
+    } else if (form.password.length < 6) {
+      e.password = 'Password must be at least 6 characters';
+    }
+    return e;
+  };
+
+  const handleChange = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    if (errors[field]) setErrors({ ...errors, [field]: '' });
+    if (serverError) setServerError('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true); setError('');
+    const validationErrors = validate();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+    setLoading(true);
+    setServerError('');
     try {
       const { data } = await authAPI.login(form);
       login(data);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid credentials');
+      setServerError(err.response?.data?.message || 'Invalid email or password. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-box">
-        <div className="auth-logo">🚀 Inter-City</div>
-        <div className="auth-subtitle">Welcome back! Sign in to continue</div>
-        <h2>Login</h2>
-        {error && <div className="alert alert-danger">❌ {error}</div>}
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label>Email Address</label>
-            <input className="form-control" type="email" placeholder="you@example.com" required
-              value={form.email} onChange={e => setForm({...form, email: e.target.value})} />
+    <div className="login-page">
+      {/* Background blobs */}
+      <div className="login-blob login-blob--1" />
+      <div className="login-blob login-blob--2" />
+
+      <div className="login-card">
+        {/* Brand */}
+        <div className="login-brand">
+          <div className="login-brand__icon">🚀</div>
+          <span className="login-brand__name">Inter-City</span>
+        </div>
+
+        <h1 className="login-title">Welcome back 👋</h1>
+        <p className="login-subtitle">Sign in to manage your deliveries</p>
+
+        {/* Server error */}
+        {serverError && (
+          <div className="login-alert" role="alert">
+            <span className="login-alert__icon">⚠️</span>
+            {serverError}
           </div>
-          <div className="form-group">
-            <label>Password</label>
-            <input className="form-control" type="password" placeholder="Enter your password" required
-              value={form.password} onChange={e => setForm({...form, password: e.target.value})} />
+        )}
+
+        <form onSubmit={handleSubmit} noValidate className="login-form">
+          {/* Email */}
+          <div className={`lf-group ${errors.email ? 'lf-group--error' : ''}`}>
+            <label htmlFor="email" className="lf-label">Email address</label>
+            <div className="lf-input-wrap">
+              <span className="lf-icon">✉️</span>
+              <input
+                id="email"
+                type="email"
+                className="lf-input"
+                placeholder="you@example.com"
+                value={form.email}
+                onChange={handleChange('email')}
+                autoComplete="email"
+                aria-describedby={errors.email ? 'email-error' : undefined}
+              />
+            </div>
+            {errors.email && (
+              <span id="email-error" className="lf-error">{errors.email}</span>
+            )}
           </div>
-          <button className="btn btn-primary btn-block btn-lg" disabled={loading}>
-            {loading ? 'Signing in...' : 'Sign In'}
+
+          {/* Password */}
+          <div className={`lf-group ${errors.password ? 'lf-group--error' : ''}`}>
+            <label htmlFor="password" className="lf-label">Password</label>
+            <div className="lf-input-wrap">
+              <span className="lf-icon">🔒</span>
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                className="lf-input"
+                placeholder="Enter your password"
+                value={form.password}
+                onChange={handleChange('password')}
+                autoComplete="current-password"
+                aria-describedby={errors.password ? 'password-error' : undefined}
+              />
+              <button
+                type="button"
+                className="lf-toggle-pw"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? '🙈' : '👁️'}
+              </button>
+            </div>
+            {errors.password && (
+              <span id="password-error" className="lf-error">{errors.password}</span>
+            )}
+          </div>
+
+          {/* Submit */}
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <span className="login-spinner" />
+                Signing in...
+              </>
+            ) : (
+              <>
+                <span>🔐</span>
+                Sign In
+              </>
+            )}
           </button>
         </form>
-        <div className="auth-footer">
-          Don't have an account? <Link to="/register">Register here</Link>
-        </div>
-        <div className="auth-footer" style={{ marginTop:'0.5rem' }}>
-          <Link to="/" style={{ color:'var(--text-muted)' }}>← Back to Home</Link>
+
+        <div className="login-divider"><span>or</span></div>
+
+        <div className="login-footer">
+          <p>Don't have an account? <Link to="/register" className="login-link">Create one</Link></p>
+          <Link to="/" className="login-back">← Back to Home</Link>
         </div>
       </div>
     </div>
   );
 }
-
