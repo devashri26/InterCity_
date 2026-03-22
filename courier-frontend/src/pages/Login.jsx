@@ -9,15 +9,12 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
-<<<<<<< HEAD
   const [showPassword, setShowPassword] = useState(false);
-=======
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotError, setForgotError] = useState('');
   const [forgotSuccess, setForgotSuccess] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
->>>>>>> 5c5eacf9eb0ca42a5d8cf5ce1dff4175a58a5d0a
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -44,7 +41,6 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-<<<<<<< HEAD
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -52,10 +48,6 @@ export default function Login() {
     }
     setLoading(true);
     setServerError('');
-=======
-    setLoading(true);
-    setError('');
->>>>>>> 5c5eacf9eb0ca42a5d8cf5ce1dff4175a58a5d0a
     try {
       const { data } = await authAPI.login(form);
       login(data);
@@ -188,29 +180,33 @@ export default function Login() {
             )}
           </button>
         </form>
-<<<<<<< HEAD
 
         <div className="login-divider"><span>or</span></div>
 
         <div className="login-footer">
-          <p>Don't have an account? <Link to="/register" className="login-link">Create one</Link></p>
-          <Link to="/" className="login-back">← Back to Home</Link>
-=======
-        <div className="auth-footer">
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={() => setShowForgotPassword(true)}
-            style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--primary)',
+              cursor: 'pointer',
+              textDecoration: 'underline',
+              marginBottom: '0.75rem',
+            }}
           >
             Forgot Password?
           </button>
-        </div>
-        <div className="auth-footer">
-          Don't have an account? <Link to="/register">Register here</Link>
-        </div>
-        <div className="auth-footer" style={{ marginTop:'0.5rem' }}>
-          <Link to="/" style={{ color:'var(--text-muted)' }}>← Back to Home</Link>
->>>>>>> 5c5eacf9eb0ca42a5d8cf5ce1dff4175a58a5d0a
+          <p>
+            Don&apos;t have an account?{' '}
+            <Link to="/register" className="login-link">
+              Create one
+            </Link>
+          </p>
+          <Link to="/" className="login-back">
+            ← Back to Home
+          </Link>
         </div>
       </div>
 
