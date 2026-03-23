@@ -3,6 +3,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { chatAPI } from '../api/services';
 import { useAuth } from '../context/AuthContext';
+import { getWsUrl } from '../config/wsUrl';
 
 export default function ChatBox({ trackingId }) {
   const { user } = useAuth();
@@ -36,7 +37,7 @@ export default function ChatBox({ trackingId }) {
   useEffect(() => {
     if (!canUseChat) return;
 
-    const wsUrl = 'http://localhost:8080/ws';
+    const wsUrl = getWsUrl();
     const client = new Client({
       webSocketFactory: () => new SockJS(wsUrl),
       connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},

@@ -3,6 +3,7 @@ import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
 import { deliveryAPI } from '../api/services';
 import { Link } from 'react-router-dom';
+import VoiceCall from '../components/VoiceCall';
 
 export default function AgentDashboard() {
   const [tab, setTab] = useState('available');
@@ -150,15 +151,7 @@ export default function AgentDashboard() {
                     >
                       💬 Chat
                     </Link>
-                    {c.receiverPhone && (
-                      <a
-                        className="btn btn-secondary"
-                        style={{ textDecoration: 'none' }}
-                        href={`tel:${c.receiverPhone.replace(/[^0-9+]/g, '')}`}
-                      >
-                        📞 Call Receiver ({c.receiverPhone})
-                      </a>
-                    )}
+                    <VoiceCall trackingId={c.trackingId} label="Call Customer" disabled={false} />
                   </div>
 
                   {nextStatus(c.status) && (

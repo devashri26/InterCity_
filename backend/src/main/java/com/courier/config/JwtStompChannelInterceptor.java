@@ -61,7 +61,7 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
         }
 
         if (command == StompCommand.SUBSCRIBE) {
-            authorizeChatSubscription(accessor);
+            authorizeTopicSubscription(accessor);
         }
 
         return message;
@@ -90,9 +90,18 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
         accessor.setUser(authentication);
     }
 
-    private void authorizeChatSubscription(StompHeaderAccessor accessor) {
+    private void authorizeTopicSubscription(StompHeaderAccessor accessor) {
         String destination = accessor.getDestination();
-        if (destination == null || !destination.startsWith("/topic/chat/")) return;
+        if (destination == null) return;
+
+        String prefix;
+        if (destination.startsWith("/topic/chat/")) {
+            prefix = "/topic/chat/";
+        } else if (destination.startsWith("/topic/webrtc/")) {
+            prefix = "/topic/webrtc/";
+        } else {
+            return;
+        }
 
         Principal principal = accessor.getUser();
         String email = principal != null ? principal.getName() : null;
@@ -105,30 +114,30 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
             email = storedEmail != null ? storedEmail.toString() : null;
         }
         if (email == null || email.isBlank()) {
-            log.warn("Chat subscription denied: unauthenticated for destination={}", destination);
+            log.warn("Topic subscription denied: unauthenticated for destination={}", destination);
             throw new AccessDeniedException("Unauthenticated websocket subscription");
         }
 
-        String trackingId = destination.substring("/topic/chat/".length());
+        String trackingId = destination.substring(prefix.length());
         if (trackingId.isBlank()) {
-            throw new AccessDeniedException("Invalid chat destination");
+            throw new AccessDeniedException("Invalid topic destination");
         }
 
         Courier courier = courierRepository.findByTrackingId(trackingId)
-                .orElseThrow(() -> new AccessDeniedException("Courier not found for chat"));
+                .orElseThrow(() -> new AccessDeniedException("Courier not found for topic"));
 
         User requester = userRepository.findByEmail(email)
-                .orElseThrow(() -> new AccessDeniedException("User not found for chat authorization"));
+                .orElseThrow(() -> new AccessDeniedException("User not found for topic authorization"));
         boolean isAdmin = requester.getRole() == User.Role.ADMIN;
 
         boolean isSender = courier.getSender() != null && email.equals(courier.getSender().getEmail());
         boolean isAgent = courier.getAssignedAgent() != null && email.equals(courier.getAssignedAgent().getEmail());
 
-        log.info("Chat subscription: trackingId={}, user={}, isAdmin={}, isSender={}, isAgent={}",
-                trackingId, email, isAdmin, isSender, isAgent);
+        log.info("Topic subscription: dest={}, trackingId={}, user={}, isAdmin={}, isSender={}, isAgent={}",
+                destination, trackingId, email, isAdmin, isSender, isAgent);
 
         if (!isAdmin && !isSender && !isAgent) {
-            throw new AccessDeniedException("Not allowed to subscribe to this chat");
+            throw new AccessDeniedException("Not allowed to subscribe to this topic");
         }
     }
 

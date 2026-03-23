@@ -42,7 +42,7 @@ public class AuthService {
         }
         userRepository.save(user);
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
-        return new AuthResponse(token, user.getRole().name(), user.getName(), user.getUserId());
+        return new AuthResponse(token, user.getRole().name(), user.getName(), user.getUserId(), user.getEmail());
     }
 
     public AuthResponse login(LoginRequest req) {
@@ -52,7 +52,7 @@ public class AuthService {
             throw new RuntimeException("Invalid credentials");
         }
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
-        return new AuthResponse(token, user.getRole().name(), user.getName(), user.getUserId());
+        return new AuthResponse(token, user.getRole().name(), user.getName(), user.getUserId(), user.getEmail());
     }
 
     public void forgotPassword(ForgotPasswordRequest req) {

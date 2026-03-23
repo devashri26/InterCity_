@@ -21,6 +21,13 @@ public class ChatService {
     @Autowired private CourierRepository courierRepository;
     @Autowired private UserRepository userRepository;
 
+    /** Validates sender/agent/admin access for this courier (chat or WebRTC signaling). */
+    public void validateParticipant(String trackingId, String email) {
+        Courier courier = courierRepository.findByTrackingId(trackingId)
+                .orElseThrow(() -> new RuntimeException("Courier not found"));
+        assertParticipant(courier, email);
+    }
+
     public List<ChatMessageResponse> getMessages(String trackingId, String requesterEmail) {
         Courier courier = courierRepository.findByTrackingId(trackingId)
                 .orElseThrow(() -> new RuntimeException("Courier not found"));

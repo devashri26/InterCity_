@@ -6,6 +6,7 @@ import StatusBadge from '../components/StatusBadge';
 import LiveMap from '../components/LiveMap';
 import AgentSimulator from '../components/AgentSimulator';
 import ChatBox from '../components/ChatBox';
+import VoiceCall from '../components/VoiceCall';
 import { useAuth } from '../context/AuthContext';
 
 const STATUSES = ['BOOKED','PICKED_UP','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED'];
@@ -145,36 +146,15 @@ export default function TrackParcel() {
               <h3 style={{ margin:0 }}>📞 Contact</h3>
             </div>
 
-            <div style={{ display:'flex', gap:'0.6rem', flexWrap:'wrap', marginBottom:'0.6rem' }}>
-              {/* Customer view: show Agent number */}
-              {user?.role !== 'DELIVERY_AGENT' && courier?.assignedAgent?.phone && (
-                <a
-                  className="btn btn-secondary"
-                  style={{ textDecoration: 'none' }}
-                  href={`tel:${courier.assignedAgent.phone.replace(/[^0-9+]/g, '')}`}
-                >
-                  Call Agent ({courier.assignedAgent.phone})
-                </a>
+            <div style={{ display:'flex', gap:'0.6rem', flexWrap:'wrap', marginBottom:'0.6rem', alignItems:'center' }}>
+              {user && courier?.assignedAgent && (
+                <VoiceCall
+                  trackingId={courier.trackingId}
+                  label={user?.role === 'DELIVERY_AGENT' ? 'Call Customer' : 'Call Agent'}
+                  disabled={false}
+                />
               )}
-
-              {/* Agent view: show Customer number */}
-              {user?.role === 'DELIVERY_AGENT' && courier?.receiverPhone && (
-                <a
-                  className="btn btn-secondary"
-                  style={{ textDecoration: 'none' }}
-                  href={`tel:${String(courier.receiverPhone).replace(/[^0-9+]/g, '')}`}
-                >
-                  Call Customer ({courier.receiverPhone})
-                </a>
-              )}
-
-              {/* Fallback message if appropriate phone is missing */}
-              {user?.role === 'DELIVERY_AGENT' && !courier?.receiverPhone && (
-                <span style={{ color:'var(--text-muted)', fontSize:'0.85rem', alignSelf:'center' }}>
-                  Customer phone not available yet
-                </span>
-              )}
-              {user?.role !== 'DELIVERY_AGENT' && !courier?.assignedAgent?.phone && (
+              {!courier?.assignedAgent && (
                 <span style={{ color:'var(--text-muted)', fontSize:'0.85rem', alignSelf:'center' }}>
                   Agent will be available after acceptance
                 </span>
