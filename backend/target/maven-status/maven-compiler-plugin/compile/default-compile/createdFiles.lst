@@ -1,3 +1,5 @@
+com\courier\service\EmailTestService.class
 com\courier\dto\ResetPasswordRequest.class
+com\courier\controller\DiagnosticController.class
 com\courier\service\EmailService.class
 com\courier\dto\ForgotPasswordRequest.class

@@ -32,19 +32,28 @@ export default function Login() {
 
   const handleForgotPassword = async (e) => {
     e.preventDefault();
+    
+    if (!forgotEmail || !forgotEmail.includes('@')) {
+      setForgotError('Please enter a valid email address');
+      return;
+    }
+    
     setForgotLoading(true);
     setForgotError('');
     setForgotSuccess('');
+    
     try {
       await authAPI.forgotPassword(forgotEmail);
-      setForgotSuccess('Password reset link sent to your email. Please check your inbox.');
+      setForgotSuccess('✓ Password reset initiated! Check your email inbox (and spam folder). If you don\'t receive the email, check the backend console for the reset link.');
       setForgotEmail('');
       setTimeout(() => {
         setShowForgotPassword(false);
         setForgotSuccess('');
-      }, 3000);
+      }, 8000);
     } catch (err) {
-      setForgotError(err.response?.data?.message || 'Failed to send reset email');
+      console.error('Forgot password error:', err);
+      const errorMsg = err.response?.data || err.message || 'Failed to process request. Check backend console for the reset link.';
+      setForgotError(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg));
     } finally {
       setForgotLoading(false);
     }
@@ -100,30 +109,52 @@ export default function Login() {
       {showForgotPassword && (
         <div className="modal-overlay" onClick={closeForgotPassword}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeForgotPassword}>✕</button>
-            <h3>Reset Password</h3>
-            {forgotError && <div className="alert alert-danger">❌ {forgotError}</div>}
-            {forgotSuccess && <div className="alert alert-success">✓ {forgotSuccess}</div>}
+            <button className="modal-close" onClick={closeForgotPassword} aria-label="Close">✕</button>
+            <h3>🔐 Reset Password</h3>
             
-            <form onSubmit={handleForgotPassword}>
-              <div className="form-group">
-                <label>Email Address</label>
-                <input 
-                  className="form-control" 
-                  type="email" 
-                  placeholder="Enter your registered email" 
-                  required
-                  value={forgotEmail} 
-                  onChange={e => setForgotEmail(e.target.value)} 
-                />
+            {forgotError && (
+              <div className="alert alert-danger" style={{ marginBottom: '1rem' }}>
+                ❌ {forgotError}
               </div>
-              <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-                We'll send you a link to reset your password
-              </p>
-              <button className="btn btn-primary btn-block" disabled={forgotLoading}>
-                {forgotLoading ? 'Sending...' : 'Send Reset Link'}
-              </button>
-            </form>
+            )}
+            
+            {forgotSuccess && (
+              <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+                {forgotSuccess}
+              </div>
+            )}
+            
+            {!forgotSuccess && (
+              <>
+                <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1.5rem', textAlign: 'center' }}>
+                  Enter your email address and we'll send you a link to reset your password
+                </p>
+                
+                <form onSubmit={handleForgotPassword}>
+                  <div className="form-group">
+                    <label>Email Address</label>
+                    <input 
+                      className="form-control" 
+                      type="email" 
+                      placeholder="Enter your registered email" 
+                      required
+                      autoFocus
+                      value={forgotEmail} 
+                      onChange={e => setForgotEmail(e.target.value)} 
+                    />
+                  </div>
+                  
+                  <button 
+                    className="btn btn-primary btn-block" 
+                    type="submit"
+                    disabled={forgotLoading}
+                    style={{ marginTop: '1.5rem' }}
+                  >
+                    {forgotLoading ? '📧 Sending...' : '📧 Send Reset Link'}
+                  </button>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -67,7 +67,18 @@ public class AuthService {
         userRepository.save(user);
 
         String resetLink = frontendUrl + "/reset-password?token=" + resetToken + "&email=" + req.getEmail();
-        emailService.sendPasswordResetEmail(req.getEmail(), resetToken, resetLink);
+        
+        try {
+            emailService.sendPasswordResetEmail(req.getEmail(), resetToken, resetLink);
+        } catch (Exception e) {
+            // Log the error but don't fail the request
+            System.err.println("Failed to send email: " + e.getMessage());
+            // For development: Print the reset link to console
+            System.out.println("===========================================");
+            System.out.println("PASSWORD RESET LINK (Copy this to browser):");
+            System.out.println(resetLink);
+            System.out.println("===========================================");
+        }
     }
 
     public void resetPassword(ResetPasswordRequest req) {
@@ -86,5 +97,11 @@ public class AuthService {
         user.setResetToken(null);
         user.setResetTokenExpiry(null);
         userRepository.save(user);
+    }
+
+    public void testEmailConfiguration() {
+        String testEmail = "preetik2172@gmail.com";
+        String resetLink = frontendUrl + "/reset-password?token=TEST-TOKEN&email=" + testEmail;
+        emailService.sendPasswordResetEmail(testEmail, "TEST-TOKEN", resetLink);
     }
 }

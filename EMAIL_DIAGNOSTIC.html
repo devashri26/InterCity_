@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Diagnostic Tool</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #e0e0e0;
+        }
+        h1 { color: #6C63FF; }
+        .section {
+            background: #0f3460;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border: 1px solid #6C63FF;
+        }
+        button {
+            background: linear-gradient(135deg, #6C63FF, #574fd6);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(108,99,255,0.5);
+        }
+        pre {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .success { color: #43E97B; }
+        .error { color: #fc5c65; }
+        .warning { color: #f7b731; }
+        .step {
+            background: #16213e;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #6C63FF;
+        }
+        a {
+            color: #6C63FF;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1>📧 Email Configuration Diagnostic Tool</h1>
+    
+    <div class="section">
+        <h2>Step 1: Check Configuration</h2>
+        <p>Click this button to check your email configuration:</p>
+        <button onclick="checkConfig()">🔍 Check Email Config</button>
+        <pre id="configResult">Click the button above to check configuration...</pre>
+    </div>
+
+    <div class="section">
+        <h2>Step 2: Test Email Sending</h2>
+        <p>This will send a test email to <strong>preetik2172@gmail.com</strong>:</p>
+        <button onclick="testEmail()">📧 Send Test Email</button>
+        <pre id="testResult">Click the button above to send test email...</pre>
+    </div>
+
+    <div class="section">
+        <h2>Step 3: Common Issues & Solutions</h2>
+        
+        <div class="step">
+            <h3 class="error">❌ Issue: "Authentication failed"</h3>
+            <p><strong>Cause:</strong> Wrong Gmail App Password or 2-Step Verification not enabled</p>
+            <p><strong>Solution:</strong></p>
+            <ol>
+                <li>Go to <a href="https://myaccount.google.com/security" target="_blank">Google Account Security</a></li>
+                <li>Enable "2-Step Verification" (REQUIRED!)</li>
+                <li>Go to <a href="https://myaccount.google.com/apppasswords" target="_blank">App Passwords</a></li>
+                <li>Generate NEW password: App=Mail, Device=Other ("CourierApp")</li>
+                <li>Copy the 16-character password (remove spaces)</li>
+                <li>Update <code>spring.mail.password</code> in application.properties</li>
+                <li>Restart backend</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3 class="warning">⚠️ Issue: "Connection timeout"</h3>
+            <p><strong>Cause:</strong> Firewall or network blocking SMTP port 587</p>
+            <p><strong>Solution:</strong></p>
+            <ol>
+                <li>Temporarily disable firewall/antivirus</li>
+                <li>Try from different network</li>
+                <li>Check if ISP blocks SMTP</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3 class="warning">⚠️ Issue: Email not in inbox</h3>
+            <p><strong>Cause:</strong> Email might be in spam or Gmail is blocking it</p>
+            <p><strong>Solution:</strong></p>
+            <ol>
+                <li>Check Spam folder</li>
+                <li>Check All Mail folder</li>
+                <li>Search for "Inter-City Courier"</li>
+                <li>Check Gmail security alerts</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Step 4: Generate New App Password</h2>
+        <p>If nothing works, generate a fresh App Password:</p>
+        <ol>
+            <li>Open: <a href="https://myaccount.google.com/apppasswords" target="_blank">Google App Passwords</a></li>
+            <li>Sign in with: <strong>preetik2172@gmail.com</strong></li>
+            <li>Select app: <strong>Mail</strong></li>
+            <li>Select device: <strong>Other (Custom name)</strong></li>
+            <li>Enter name: <strong>CourierApp2024</strong></li>
+            <li>Click <strong>Generate</strong></li>
+            <li>Copy password (example: <code>abcd efgh ijkl mnop</code>)</li>
+            <li>Remove spaces: <code>abcdefghijklmnop</code></li>
+            <li>Update in <code>application.properties</code>:
+                <pre>spring.mail.password=abcdefghijklmnop</pre>
+            </li>
+            <li>Restart backend: <code>mvn spring-boot:run</code></li>
+        </ol>
+    </div>
+
+    <div class="section">
+        <h2>Step 5: Use Console Link (Always Works!)</h2>
+        <p>Even if email doesn't work, you can still reset password:</p>
+        <ol>
+            <li>Try "Forgot Password" in the app</li>
+            <li>Check backend console output</li>
+            <li>Look for the reset link:
+                <pre>==========================================
+http://localhost:5173/reset-password?token=xxx&email=xxx
+==========================================</pre>
+            </li>
+            <li>Copy and paste that link in your browser</li>
+            <li>Reset your password!</li>
+        </ol>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api/diagnostic';
+
+        async function checkConfig() {
+            const resultEl = document.getElementById('configResult');
+            resultEl.textContent = 'Checking configuration...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/email-config`);
+                const text = await response.text();
+                resultEl.textContent = text;
+            } catch (error) {
+                resultEl.textContent = `❌ ERROR: ${error.message}\n\nMake sure backend is running on http://localhost:8080`;
+            }
+        }
+
+        async function testEmail() {
+            const resultEl = document.getElementById('testResult');
+            resultEl.textContent = 'Sending test email...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/test-email`);
+                const text = await response.text();
+                resultEl.textContent = text;
+            } catch (error) {
+                resultEl.textContent = `❌ ERROR: ${error.message}\n\nMake sure backend is running on http://localhost:8080`;
+            }
+        }
+    </script>
+</body>
+</html>
