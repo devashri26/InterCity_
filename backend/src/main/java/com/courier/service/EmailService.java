@@ -1,6 +1,7 @@
 package com.courier.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -11,21 +12,50 @@ public class EmailService {
     @Autowired
     private JavaMailSender mailSender;
 
+    @Value("${spring.mail.username}")
+    private String fromEmail;
+
     public void sendPasswordResetEmail(String email, String resetToken, String resetLink) {
+        System.out.println("========================================");
+        System.out.println("📧 Attempting to send email...");
+        System.out.println("To: " + email);
+        System.out.println("From: " + fromEmail);
+        System.out.println("Reset Link: " + resetLink);
+        System.out.println("========================================");
+        
         try {
             SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
             message.setTo(email);
             message.setSubject("Password Reset Request - Inter-City Courier");
             message.setText("Hello,\n\n" +
                     "You requested to reset your password. Click the link below to reset it:\n\n" +
                     resetLink + "\n\n" +
-                    "Or use this token: " + resetToken + "\n\n" +
+                    "Or copy and paste this link in your browser:\n" +
+                    resetLink + "\n\n" +
                     "This link will expire in 1 hour.\n\n" +
                     "If you didn't request this, please ignore this email.\n\n" +
                     "Best regards,\n" +
                     "Inter-City Courier Team");
+            
+            System.out.println("📤 Sending email via SMTP...");
             mailSender.send(message);
+            System.out.println("✅ SUCCESS! Email sent to: " + email);
+            System.out.println("========================================");
         } catch (Exception e) {
+            System.err.println("========================================");
+            System.err.println("❌ FAILED to send email!");
+            System.err.println("Error: " + e.getClass().getName());
+            System.err.println("Message: " + e.getMessage());
+            System.err.println("========================================");
+            e.printStackTrace();
+            
+            // Print the reset link anyway so user can use it
+            System.out.println("\n⚠️  EMAIL FAILED - USE THIS LINK INSTEAD:");
+            System.out.println("==========================================");
+            System.out.println(resetLink);
+            System.out.println("==========================================\n");
+            
             throw new RuntimeException("Failed to send email: " + e.getMessage());
         }
     }

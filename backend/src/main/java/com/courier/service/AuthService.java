@@ -87,4 +87,54 @@ public class AuthService {
         user.setResetTokenExpiry(null);
         userRepository.save(user);
     }
+
+    public void forgotPassword(ForgotPasswordRequest req) {
+        User user = userRepository.findByEmail(req.getEmail())
+                .orElseThrow(() -> new RuntimeException("Email not found"));
+
+        String resetToken = UUID.randomUUID().toString();
+        long expiryTime = System.currentTimeMillis() + tokenExpiration;
+
+        user.setResetToken(resetToken);
+        user.setResetTokenExpiry(expiryTime);
+        userRepository.save(user);
+
+        String resetLink = frontendUrl + "/reset-password?token=" + resetToken + "&email=" + req.getEmail();
+        
+        try {
+            emailService.sendPasswordResetEmail(req.getEmail(), resetToken, resetLink);
+        } catch (Exception e) {
+            // Log the error but don't fail the request
+            System.err.println("Failed to send email: " + e.getMessage());
+            // For development: Print the reset link to console
+            System.out.println("===========================================");
+            System.out.println("PASSWORD RESET LINK (Copy this to browser):");
+            System.out.println(resetLink);
+            System.out.println("===========================================");
+        }
+    }
+
+    public void resetPassword(ResetPasswordRequest req) {
+        User user = userRepository.findByEmail(req.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (user.getResetToken() == null || !user.getResetToken().equals(req.getToken())) {
+            throw new RuntimeException("Invalid reset token");
+        }
+
+        if (user.getResetTokenExpiry() == null || System.currentTimeMillis() > user.getResetTokenExpiry()) {
+            throw new RuntimeException("Reset token has expired");
+        }
+
+        user.setPassword(passwordEncoder.encode(req.getNewPassword()));
+        user.setResetToken(null);
+        user.setResetTokenExpiry(null);
+        userRepository.save(user);
+    }
+
+    public void testEmailConfiguration() {
+        String testEmail = "preetik2172@gmail.com";
+        String resetLink = frontendUrl + "/reset-password?token=TEST-TOKEN&email=" + testEmail;
+        emailService.sendPasswordResetEmail(testEmail, "TEST-TOKEN", resetLink);
+    }
 }
