@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { courierAPI } from '../api/services';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
+import { FaBox, FaTruck, FaCheckCircle, FaInbox } from 'react-icons/fa';
 
-const ICONS = { BOOKED:'📦', PICKED_UP:'🚚', IN_TRANSIT:'🏭', OUT_FOR_DELIVERY:'🛵', DELIVERED:'✅' };
+const ICONS = { BOOKED: <FaBox />, PICKED_UP: <FaTruck />, IN_TRANSIT: <FaTruck />, OUT_FOR_DELIVERY: <FaTruck />, DELIVERED: <FaCheckCircle /> };
 const FILTERS = ['ALL','BOOKED','IN_TRANSIT','DELIVERED'];
 
 function formatDate(d) {
@@ -26,7 +27,7 @@ export default function MyOrders() {
   return (
     <DashboardLayout>
       <div className="page-header">
-        <h1>📋 My Orders</h1>
+        <h1><FaBox /> My Orders</h1>
         <p>All your courier bookings in one place</p>
       </div>
 
@@ -39,9 +40,10 @@ export default function MyOrders() {
       </div>
 
       {loading ? <div className="spinner" /> : filtered.length === 0 ? (
-        <div style={{ textAlign:'center', padding:'4rem', color:'var(--text-muted)' }}>
-          <div style={{ fontSize:'3rem', marginBottom:'1rem' }}>📭</div>
-          <p>No orders found. <Link to="/book" style={{ color:'var(--primary)' }}>Book a courier!</Link></p>
+        <div style={{ textAlign:'center', padding:'4rem', color:'var(--text-secondary)' }}>
+          <div style={{ fontSize:'3rem', marginBottom:'1rem', opacity:'0.5' }}><FaInbox /></div>
+          <p style={{ marginBottom:'1rem', color:'var(--text-primary)' }}>No orders found</p>
+          <Link to="/book" style={{ color:'var(--primary)', fontWeight:'600', textDecoration: 'none' }}>Book a courier!</Link>
         </div>
       ) : (
         <div style={{ display:'grid', gap:'1rem' }}>
@@ -50,18 +52,18 @@ export default function MyOrders() {
               <div style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
                 <div style={{ fontSize:'2rem' }}>{ICONS[o.status]}</div>
                 <div>
-                  <div style={{ fontWeight:'700', color:'var(--primary)', fontSize:'1rem' }}>{o.trackingId}</div>
-                  <div style={{ color:'var(--text-muted)', fontSize:'0.85rem' }}>To: {o.receiverName} · {o.destination}</div>
-                  <div style={{ color:'var(--text-muted)', fontSize:'0.8rem' }}>{formatDate(o.createdAt)}</div>
+                  <div style={{ fontWeight:'700', color:'var(--primary)', fontSize:'14px' }}>{o.trackingId}</div>
+                  <div style={{ color:'var(--text-secondary)', fontSize:'14px' }}>To: {o.receiverName} · {o.destination}</div>
+                  <div style={{ color:'var(--text-muted)', fontSize:'12px' }}>{formatDate(o.createdAt)}</div>
                 </div>
               </div>
               <div style={{ display:'flex', alignItems:'center', gap:'1rem', flexWrap:'wrap' }}>
                 <div style={{ textAlign:'right' }}>
                   <div style={{ fontWeight:'700', color:'var(--white)' }}>₹{o.price}</div>
-                  <div style={{ color:'var(--text-muted)', fontSize:'0.8rem' }}>{o.weight} kg · {o.parcelType}</div>
+                  <div style={{ color:'var(--text-muted)', fontSize:'12px' }}>{o.weight} kg · {o.parcelType}</div>
                 </div>
                 <StatusBadge status={o.status} />
-                <Link to={`/track?id=${o.trackingId}`} className="btn btn-secondary btn-sm">Track</Link>
+                <Link to={`/track?id=${o.trackingId}`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Track</Link>
               </div>
             </div>
           ))}

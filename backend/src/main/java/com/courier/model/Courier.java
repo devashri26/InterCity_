@@ -2,6 +2,7 @@ package com.courier.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Date;
 
 @Entity
 @Table(name = "couriers")
@@ -28,6 +29,7 @@ public class Courier {
     private String destination;
     private String parcelType;
     private Double weight;
+    private Double distance;
     private Double price;
 
     @Enumerated(EnumType.STRING)
@@ -35,6 +37,11 @@ public class Courier {
 
     private String deliveryOtp;
     private boolean otpVerified = false;
+
+    // Payment fields
+    private String paymentId;
+    private String paymentStatus = "PENDING"; // PENDING, PAID, FAILED
+    private Date paymentDate;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -58,10 +65,19 @@ public class Courier {
     public void setParcelType(String parcelType) { this.parcelType = parcelType; }
     public Double getWeight() { return weight; }
     public void setWeight(Double weight) { this.weight = weight; }
+    public Double getDistance() { return distance; }
+    public void setDistance(Double distance) { this.distance = distance; }
     public Double getPrice() { return price; }
     public void setPrice(Double price) { this.price = price; }
     public CourierStatus getStatus() { return status; }
     public void setStatus(CourierStatus status) { this.status = status; }
+    public void setStatus(String status) { 
+        try {
+            this.status = CourierStatus.valueOf(status);
+        } catch (IllegalArgumentException e) {
+            this.status = CourierStatus.BOOKED;
+        }
+    }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public User getAssignedAgent() { return assignedAgent; }
@@ -70,4 +86,12 @@ public class Courier {
     public void setDeliveryOtp(String deliveryOtp) { this.deliveryOtp = deliveryOtp; }
     public boolean isOtpVerified() { return otpVerified; }
     public void setOtpVerified(boolean otpVerified) { this.otpVerified = otpVerified; }
+    
+    // Payment getters and setters
+    public String getPaymentId() { return paymentId; }
+    public void setPaymentId(String paymentId) { this.paymentId = paymentId; }
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+    public Date getPaymentDate() { return paymentDate; }
+    public void setPaymentDate(Date paymentDate) { this.paymentDate = paymentDate; }
 }

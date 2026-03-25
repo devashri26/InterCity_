@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/services';
 import { useAuth } from '../context/AuthContext';
+import { FaTruck, FaEye, FaEyeSlash, FaExclamationTriangle, FaCheckCircle, FaMapMarkerAlt } from 'react-icons/fa';
 import './Login.css';
 
 export default function Login() {
@@ -82,7 +83,7 @@ export default function Login() {
     try {
       await authAPI.forgotPassword(forgotEmail);
       setForgotSuccess(
-        '✓ Password reset initiated! Check your email or backend console.'
+        'Password reset initiated! Check your email or backend console.'
       );
       setForgotEmail('');
 
@@ -117,16 +118,16 @@ export default function Login() {
 
       <div className="login-card">
         <div className="login-brand">
-          <div className="login-brand__icon">🚀</div>
+          <div className="login-brand__icon"><FaTruck /></div>
           <span className="login-brand__name">Inter-City</span>
         </div>
 
-        <h1 className="login-title">Welcome back 👋</h1>
+        <h1 className="login-title">Welcome back</h1>
         <p className="login-subtitle">Sign in to manage your deliveries</p>
 
         {serverError && (
           <div className="login-alert">
-            ⚠️ {serverError}
+            <FaExclamationTriangle /> {serverError}
           </div>
         )}
 
@@ -137,6 +138,7 @@ export default function Login() {
               type="email"
               value={form.email}
               onChange={handleChange('email')}
+              placeholder="you@example.com"
             />
           </div>
 
@@ -146,12 +148,13 @@ export default function Login() {
               type={showPassword ? 'text' : 'password'}
               value={form.password}
               onChange={handleChange('password')}
+              placeholder="Enter your password"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? '🙈' : '👁️'}
+              {showPassword ? <FaEyeSlash /> : <FaEye />}
             </button>
           </div>
 
@@ -167,26 +170,32 @@ export default function Login() {
         </div>
 
         <div className="auth-footer">
-          <Link to="/register">Register</Link>
+          <Link to="/register" style={{ color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>Register</Link>
         </div>
       </div>
 
       {showForgotPassword && (
         <div className="modal-overlay" onClick={closeForgotPassword}>
-          <div onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={closeForgotPassword}>×</button>
             <h3>Reset Password</h3>
 
-            {forgotError && <div>{forgotError}</div>}
-            {forgotSuccess && <div>{forgotSuccess}</div>}
+            {forgotError && <div className="alert alert-danger"><FaExclamationTriangle /> {forgotError}</div>}
+            {forgotSuccess && <div className="alert alert-success"><FaCheckCircle /> {forgotSuccess}</div>}
 
             <form onSubmit={handleForgotPassword}>
-              <input
-                type="email"
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
-              />
-              <button disabled={forgotLoading}>
-                {forgotLoading ? 'Sending...' : 'Send'}
+              <div className="form-group">
+                <label>Email Address</label>
+                <input
+                  className="form-control"
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="Enter your registered email"
+                />
+              </div>
+              <button className="btn btn-primary btn-block" disabled={forgotLoading}>
+                {forgotLoading ? 'Sending...' : 'Send Reset Link'}
               </button>
             </form>
           </div>

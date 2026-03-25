@@ -7,6 +7,7 @@ public class CourierRequest {
     private String destination;
     private String parcelType;
     private Double weight;
+    private Double distance;
 
     public String getReceiverName() { return receiverName; }
     public void setReceiverName(String receiverName) { this.receiverName = receiverName; }
@@ -20,4 +21,6 @@ public class CourierRequest {
     public void setParcelType(String parcelType) { this.parcelType = parcelType; }
     public Double getWeight() { return weight; }
     public void setWeight(Double weight) { this.weight = weight; }
+    public Double getDistance() { return distance; }
+    public void setDistance(Double distance) { this.distance = distance; }
 }

@@ -31,6 +31,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/tracking/**").permitAll()
                 .requestMatchers("/api/location/**").permitAll()
+                .requestMatchers("/api/payment/razorpay-key").permitAll()
+                .requestMatchers("/api/payment/cod").permitAll()
                 .requestMatchers("/ws/**").permitAll()
                 .anyRequest().authenticated()
             )

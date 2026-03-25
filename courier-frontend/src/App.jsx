@@ -6,10 +6,13 @@ import Register from './pages/Register';
 import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import BookCourier from './pages/BookCourier';
+import Payment from './pages/Payment';
+import PaymentSuccess from './pages/PaymentSuccess';
 import TrackParcel from './pages/TrackParcel';
 import MyOrders from './pages/MyOrders';
 import Admin from './pages/Admin';
 import AgentDashboard from './pages/AgentDashboard';
+import AgentPostDelivery from './pages/AgentPostDelivery';
 import { Component } from 'react';
 
 class ErrorBoundary extends Component {
@@ -53,6 +56,9 @@ export default function App() {
             <Route path="/reset-password" element={<GuestRoute><ResetPassword /></GuestRoute>} />
             <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
             <Route path="/book" element={<PrivateRoute roles={['CUSTOMER','ADMIN']}><BookCourier /></PrivateRoute>} />
+            <Route path="/payment" element={<PrivateRoute roles={['CUSTOMER','ADMIN']}><Payment /></PrivateRoute>} />
+            <Route path="/payment-success" element={<PrivateRoute roles={['CUSTOMER','ADMIN']}><PaymentSuccess /></PrivateRoute>} />
+            <Route path="/agent/post" element={<PrivateRoute roles={['DELIVERY_AGENT']}><AgentPostDelivery /></PrivateRoute>} />
             <Route path="/orders" element={<PrivateRoute><MyOrders /></PrivateRoute>} />
             <Route path="/admin" element={<PrivateRoute roles={['ADMIN']}><Admin /></PrivateRoute>} />
             <Route path="/agent" element={<PrivateRoute roles={['DELIVERY_AGENT']}><AgentDashboard /></PrivateRoute>} />

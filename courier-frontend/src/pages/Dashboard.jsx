@@ -4,6 +4,7 @@ import { courierAPI } from '../api/services';
 import { useAuth } from '../context/AuthContext';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
+import { FaBox, FaTruck, FaCheckCircle, FaClipboardList, FaPlus, FaInbox } from 'react-icons/fa';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -33,17 +34,22 @@ export default function Dashboard() {
     booked: couriers.filter(c => c.status === 'BOOKED').length,
   };
 
-  const icons = { BOOKED:'📦', PICKED_UP:'🚚', IN_TRANSIT:'🏭', OUT_FOR_DELIVERY:'🛵', DELIVERED:'✅' };
+  const icons = { BOOKED: <FaBox />, PICKED_UP: <FaTruck />, IN_TRANSIT: <FaTruck />, OUT_FOR_DELIVERY: <FaTruck />, DELIVERED: <FaCheckCircle /> };
 
   return (
     <DashboardLayout>
       <div className="page-header">
-        <h1>Welcome back, {user?.name}! 👋</h1>
+        <h1>Welcome back, {user?.name}!</h1>
         <p>Here's what's happening with your deliveries today.</p>
       </div>
 
       <div className="dashboard-stats">
-        {[['📦', stats.total, 'Total Orders'],['🚚', stats.active, 'Active Deliveries'],['✅', stats.delivered, 'Delivered'],['📋', stats.booked, 'Booked']].map(([icon, val, label]) => (
+        {[
+          [<FaBox />, stats.total, 'Total Orders'],
+          [<FaTruck />, stats.active, 'Active Deliveries'],
+          [<FaCheckCircle />, stats.delivered, 'Delivered'],
+          [<FaClipboardList />, stats.booked, 'Booked']
+        ].map(([icon, val, label]) => (
           <div className="dash-stat" key={label}>
             <div className="stat-icon">{icon}</div>
             <div className="stat-info">
@@ -57,12 +63,14 @@ export default function Dashboard() {
       <div className="table-container">
         <div className="table-header">
           <h3>Recent Orders</h3>
-          <Link to="/book" className="btn btn-primary btn-sm">+ New Booking</Link>
+          <Link to="/book" className="btn btn-primary btn-sm"><FaPlus /> New Booking</Link>
         </div>
         {loading ? <div className="spinner" /> : couriers.length === 0 ? (
-          <div style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)' }}>
-            <div style={{ fontSize:'3rem', marginBottom:'1rem' }}>📭</div>
-            <p>No orders yet. <Link to="/book" style={{ color:'var(--primary)' }}>Book your first courier!</Link></p>
+          <div style={{ textAlign:'center', padding:'4rem 2rem', color:'var(--text-secondary)' }}>
+            <div style={{ fontSize:'4rem', marginBottom:'1.5rem', opacity:'0.5' }}><FaInbox /></div>
+            <p style={{ fontSize:'1.125rem', marginBottom:'1rem', color:'var(--text-primary)' }}>No orders yet</p>
+            <p style={{ marginBottom:'2rem' }}>Start by booking your first courier delivery</p>
+            <Link to="/book" className="btn btn-primary" style={{ textDecoration: 'none' }}><FaBox /> Book Your First Courier</Link>
           </div>
         ) : (
           <table>
@@ -76,7 +84,7 @@ export default function Dashboard() {
                   <td>{c.weight} kg</td>
                   <td>₹{c.price}</td>
                   <td><StatusBadge status={c.status} /></td>
-                  <td><Link to={`/track?id=${c.trackingId}`} className="btn btn-secondary btn-sm">Track</Link></td>
+                  <td><Link to={`/track?id=${c.trackingId}`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Track</Link></td>
                 </tr>
               ))}
             </tbody>
