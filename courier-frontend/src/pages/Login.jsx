@@ -2,29 +2,66 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/services';
 import { useAuth } from '../context/AuthContext';
+import './Login.css';
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotError, setForgotError] = useState('');
   const [forgotSuccess, setForgotSuccess] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
+
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  const validate = () => {
+    const e = {};
+    if (!form.email.trim()) {
+      e.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      e.email = 'Enter a valid email address';
+    }
+    if (!form.password) {
+      e.password = 'Password is required';
+    } else if (form.password.length < 6) {
+      e.password = 'Password must be at least 6 characters';
+    }
+    return e;
+  };
+
+  const handleChange = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    if (errors[field]) setErrors({ ...errors, [field]: '' });
+    if (serverError) setServerError('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const validationErrors = validate();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
     setLoading(true);
-    setError('');
+    setServerError('');
+
     try {
       const { data } = await authAPI.login(form);
       login(data);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid credentials');
+      setServerError(
+        err.response?.data?.message ||
+          'Invalid email or password. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -32,19 +69,35 @@ export default function Login() {
 
   const handleForgotPassword = async (e) => {
     e.preventDefault();
+
+    if (!forgotEmail || !forgotEmail.includes('@')) {
+      setForgotError('Please enter a valid email address');
+      return;
+    }
+
     setForgotLoading(true);
     setForgotError('');
     setForgotSuccess('');
+
     try {
       await authAPI.forgotPassword(forgotEmail);
-      setForgotSuccess('Password reset link sent to your email. Please check your inbox.');
+      setForgotSuccess(
+        '✓ Password reset initiated! Check your email or backend console.'
+      );
       setForgotEmail('');
+
       setTimeout(() => {
         setShowForgotPassword(false);
         setForgotSuccess('');
-      }, 3000);
+      }, 8000);
     } catch (err) {
-      setForgotError(err.response?.data?.message || 'Failed to send reset email');
+      const errorMsg =
+        err.response?.data || err.message || 'Failed to process request.';
+      setForgotError(
+        typeof errorMsg === 'string'
+          ? errorMsg
+          : JSON.stringify(errorMsg)
+      );
     } finally {
       setForgotLoading(false);
     }
@@ -58,70 +111,82 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-box">
-        <div className="auth-logo">🚀 Inter-City</div>
-        <div className="auth-subtitle">Welcome back! Sign in to continue</div>
-        <h2>Login</h2>
-        {error && <div className="alert alert-danger">❌ {error}</div>}
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label>Email Address</label>
-            <input className="form-control" type="email" placeholder="you@example.com" required
-              value={form.email} onChange={e => setForm({...form, email: e.target.value})} />
+    <div className="login-page">
+      <div className="login-blob login-blob--1" />
+      <div className="login-blob login-blob--2" />
+
+      <div className="login-card">
+        <div className="login-brand">
+          <div className="login-brand__icon">🚀</div>
+          <span className="login-brand__name">Inter-City</span>
+        </div>
+
+        <h1 className="login-title">Welcome back 👋</h1>
+        <p className="login-subtitle">Sign in to manage your deliveries</p>
+
+        {serverError && (
+          <div className="login-alert">
+            ⚠️ {serverError}
           </div>
-          <div className="form-group">
+        )}
+
+        <form onSubmit={handleSubmit} className="login-form">
+          <div className="lf-group">
+            <label>Email</label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={handleChange('email')}
+            />
+          </div>
+
+          <div className="lf-group">
             <label>Password</label>
-            <input className="form-control" type="password" placeholder="Enter your password" required
-              value={form.password} onChange={e => setForm({...form, password: e.target.value})} />
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={form.password}
+              onChange={handleChange('password')}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? '🙈' : '👁️'}
+            </button>
           </div>
-          <button className="btn btn-primary btn-block btn-lg" disabled={loading}>
+
+          <button type="submit" disabled={loading}>
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
         <div className="auth-footer">
-          <button 
-            type="button" 
-            onClick={() => setShowForgotPassword(true)}
-            style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}
-          >
+          <button onClick={() => setShowForgotPassword(true)}>
             Forgot Password?
           </button>
         </div>
+
         <div className="auth-footer">
-          Don't have an account? <Link to="/register">Register here</Link>
-        </div>
-        <div className="auth-footer" style={{ marginTop:'0.5rem' }}>
-          <Link to="/" style={{ color:'var(--text-muted)' }}>← Back to Home</Link>
+          <Link to="/register">Register</Link>
         </div>
       </div>
 
-      {/* Forgot Password Modal */}
       {showForgotPassword && (
         <div className="modal-overlay" onClick={closeForgotPassword}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeForgotPassword}>✕</button>
+          <div onClick={(e) => e.stopPropagation()}>
             <h3>Reset Password</h3>
-            {forgotError && <div className="alert alert-danger">❌ {forgotError}</div>}
-            {forgotSuccess && <div className="alert alert-success">✓ {forgotSuccess}</div>}
-            
+
+            {forgotError && <div>{forgotError}</div>}
+            {forgotSuccess && <div>{forgotSuccess}</div>}
+
             <form onSubmit={handleForgotPassword}>
-              <div className="form-group">
-                <label>Email Address</label>
-                <input 
-                  className="form-control" 
-                  type="email" 
-                  placeholder="Enter your registered email" 
-                  required
-                  value={forgotEmail} 
-                  onChange={e => setForgotEmail(e.target.value)} 
-                />
-              </div>
-              <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-                We'll send you a link to reset your password
-              </p>
-              <button className="btn btn-primary btn-block" disabled={forgotLoading}>
-                {forgotLoading ? 'Sending...' : 'Send Reset Link'}
+              <input
+                type="email"
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+              />
+              <button disabled={forgotLoading}>
+                {forgotLoading ? 'Sending...' : 'Send'}
               </button>
             </form>
           </div>
@@ -130,4 +195,3 @@ export default function Login() {
     </div>
   );
 }
-

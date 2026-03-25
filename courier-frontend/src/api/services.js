@@ -30,3 +30,7 @@ export const deliveryAPI = {
   confirmDelivery: (trackingId, otp) =>
     api.post(`/delivery/confirm/${trackingId}`, { otp }),
 };
+
+export const chatAPI = {
+  getChat: (trackingId) => api.get(`/chat/${trackingId}`),
+};

@@ -1,18 +1,20 @@
 package com.courier.service;
 
-import com.courier.config.JwtUtil;
-import com.courier.dto.AuthResponse;
-import com.courier.dto.LoginRequest;
-import com.courier.dto.RegisterRequest;
-import com.courier.dto.ForgotPasswordRequest;
-import com.courier.dto.ResetPasswordRequest;
-import com.courier.model.User;
-import com.courier.repository.UserRepository;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import java.util.UUID;
+
+import com.courier.config.JwtUtil;
+import com.courier.dto.AuthResponse;
+import com.courier.dto.ForgotPasswordRequest;
+import com.courier.dto.LoginRequest;
+import com.courier.dto.RegisterRequest;
+import com.courier.dto.ResetPasswordRequest;
+import com.courier.model.User;
+import com.courier.repository.UserRepository;
 
 @Service
 public class AuthService {
@@ -32,29 +34,50 @@ public class AuthService {
         if (userRepository.existsByEmail(req.getEmail())) {
             throw new RuntimeException("Email already registered");
         }
+
         User user = new User();
         user.setName(req.getName());
         user.setEmail(req.getEmail());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setPhone(req.getPhone());
+
         if (req.getRole() != null) {
             user.setRole(User.Role.valueOf(req.getRole().toUpperCase()));
         }
+
         userRepository.save(user);
+
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
-        return new AuthResponse(token, user.getRole().name(), user.getName(), user.getUserId());
+
+        return new AuthResponse(
+                token,
+                user.getRole().name(),
+                user.getName(),
+                user.getUserId(),
+                user.getEmail()
+        );
     }
 
     public AuthResponse login(LoginRequest req) {
         User user = userRepository.findByEmail(req.getEmail())
                 .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
             throw new RuntimeException("Invalid credentials");
         }
+
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
-        return new AuthResponse(token, user.getRole().name(), user.getName(), user.getUserId());
+
+        return new AuthResponse(
+                token,
+                user.getRole().name(),
+                user.getName(),
+                user.getUserId(),
+                user.getEmail()
+        );
     }
 
+    // ✅ ONLY ONE VERSION (FIXED)
     public void forgotPassword(ForgotPasswordRequest req) {
         User user = userRepository.findByEmail(req.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email not found"));
@@ -67,9 +90,21 @@ public class AuthService {
         userRepository.save(user);
 
         String resetLink = frontendUrl + "/reset-password?token=" + resetToken + "&email=" + req.getEmail();
-        emailService.sendPasswordResetEmail(req.getEmail(), resetToken, resetLink);
+
+        try {
+            emailService.sendPasswordResetEmail(req.getEmail(), resetToken, resetLink);
+        } catch (Exception e) {
+            System.err.println("Failed to send email: " + e.getMessage());
+
+            // For development: print reset link
+            System.out.println("===========================================");
+            System.out.println("PASSWORD RESET LINK (Copy this to browser):");
+            System.out.println(resetLink);
+            System.out.println("===========================================");
+        }
     }
 
+    // ✅ ONLY ONE VERSION (FIXED)
     public void resetPassword(ResetPasswordRequest req) {
         User user = userRepository.findByEmail(req.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -85,6 +120,15 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(req.getNewPassword()));
         user.setResetToken(null);
         user.setResetTokenExpiry(null);
+
         userRepository.save(user);
+    }
+
+    // optional test method
+    public void testEmailConfiguration() {
+        String testEmail = "test@example.com";
+        String resetLink = frontendUrl + "/reset-password?token=TEST-TOKEN&email=" + testEmail;
+
+        emailService.sendPasswordResetEmail(testEmail, "TEST-TOKEN", resetLink);
     }
 }

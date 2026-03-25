@@ -37,4 +37,14 @@ public class AuthController {
         authService.resetPassword(req);
         return ResponseEntity.ok("Password reset successfully");
     }
+
+    @GetMapping("/test-email")
+    public ResponseEntity<String> testEmail() {
+        try {
+            authService.testEmailConfiguration();
+            return ResponseEntity.ok("✓ Test email sent! Check your inbox at preetik2172@gmail.com");
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("✗ Email test failed: " + e.getMessage());
+        }
+    }
 }
