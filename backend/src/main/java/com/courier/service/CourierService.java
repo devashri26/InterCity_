@@ -32,8 +32,17 @@ public class CourierService {
         courier.setDestination(req.getDestination());
         courier.setParcelType(req.getParcelType());
         courier.setWeight(req.getWeight());
-        courier.setPrice(calculatePrice(req.getWeight()));
+        
+        // Calculate price based on weight and distance
+        Double distance = req.getDistance() != null ? req.getDistance() : 0.0;
+        Double price = calculatePrice(req.getWeight(), distance);
+        courier.setPrice(price);
+        
         courier.setTrackingId("TRK" + UUID.randomUUID().toString().substring(0, 7).toUpperCase());
+        
+        // Set initial payment status to PENDING (payment required)
+        courier.setPaymentStatus("PENDING");
+        
         courierRepository.save(courier);
 
         // Initial tracking entry
@@ -131,11 +140,31 @@ public class CourierService {
         return courier;
     }
 
-    private double calculatePrice(Double weight) {
-        if (weight == null) return 50.0;
-        if (weight <= 1) return 50.0;
-        if (weight <= 5) return 100.0;
-        if (weight <= 10) return 200.0;
-        return 200.0 + (weight - 10) * 20;
+    private double calculatePrice(Double weight, Double distance) {
+        if (weight == null || weight <= 0) weight = 0.0;
+        if (distance == null || distance <= 0) distance = 0.0;
+        
+        // Base price: ₹20
+        double basePrice = 20.0;
+        
+        // Weight cost based on weight category
+        double weightCost = getWeightCost(weight);
+        
+        // Distance charge: ₹5 per km
+        double distanceCharge = distance * 5;
+        
+        // Total price: Base + Weight + Distance
+        return basePrice + weightCost + distanceCharge;
+    }
+    
+    private double getWeightCost(Double weight) {
+        if (weight == null || weight <= 0) return 0.0;
+        
+        // Weight categories
+        if (weight <= 0.5) return 20.0;      // Light: ₹20
+        if (weight <= 1) return 30.0;        // Medium: ₹30
+        if (weight <= 2) return 50.0;        // Heavy: ₹50
+        if (weight <= 5) return 80.0;        // Very Heavy: ₹80
+        return 100.0 + (weight - 5) * 10;    // Extra Heavy: ₹100 + ₹10 per kg above 5kg
     }
 }

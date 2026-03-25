@@ -4,6 +4,7 @@ import StatusBadge from '../components/StatusBadge';
 import { deliveryAPI } from '../api/services';
 import { Link } from 'react-router-dom';
 import VoiceCall from '../components/VoiceCall';
+import { FaTruck, FaBox, FaCheckCircle, FaComments, FaPhone, FaKey, FaExclamationCircle, FaArrowRight, FaMapMarkerAlt, FaRupeeSign } from 'react-icons/fa';
 
 export default function AgentDashboard() {
   const [tab, setTab] = useState('available');
@@ -37,7 +38,7 @@ export default function AgentDashboard() {
     setLoading(true);
     try {
       await deliveryAPI.accept(trackingId);
-      setMsg(`✅ Accepted parcel ${trackingId}`);
+      setMsg(<><FaCheckCircle /> Accepted parcel {trackingId}</>);
       loadAvailable();
       loadMyDeliveries();
       setTab('my');
@@ -50,7 +51,7 @@ export default function AgentDashboard() {
   const handleStatusUpdate = async (trackingId, status, location) => {
     try {
       await deliveryAPI.updateStatus(trackingId, status, location);
-      setMsg(`✅ Status updated to ${status}`);
+      setMsg(<><FaCheckCircle /> Status updated to {status}</>);
       loadMyDeliveries();
     } catch { setMsg('Failed to update status'); }
   };
@@ -66,10 +67,10 @@ export default function AgentDashboard() {
   const handleConfirmDelivery = async () => {
     try {
       await deliveryAPI.confirmDelivery(otpModal.trackingId, otpInput);
-      setMsg(`✅ Parcel ${otpModal.trackingId} delivered successfully`);
+      setMsg(<><FaCheckCircle /> Parcel {otpModal.trackingId} delivered successfully</>);
       setOtpModal(null);
       loadMyDeliveries();
-    } catch { setMsg('❌ Invalid OTP. Please try again.'); }
+    } catch { setMsg(<><FaExclamationCircle /> Invalid OTP. Please try again.</>); }
   };
 
   const nextStatus = (current) => {
@@ -80,11 +81,15 @@ export default function AgentDashboard() {
   return (
     <DashboardLayout>
       <div className="agent-dashboard">
-        <h2 className="page-title">🚚 Agent Dashboard</h2>
+        <div className="page-header">
+          <h1><FaTruck /> Agent Dashboard</h1>
+          <p>Manage your deliveries and track parcels in real-time</p>
+        </div>
 
         {msg && (
-          <div className={`alert ${msg.startsWith('❌') ? 'alert-error' : 'alert-success'}`}
-               onClick={() => setMsg('')}>
+          <div className={`alert ${msg.props?.children?.[1]?.includes('Invalid') ? 'alert-error' : 'alert-success'}`}
+               onClick={() => setMsg('')}
+               style={{ marginBottom: '1.5rem', cursor: 'pointer' }}>
             {msg}
           </div>
         )}
@@ -92,18 +97,22 @@ export default function AgentDashboard() {
         <div className="tab-bar">
           <button className={`tab-btn ${tab === 'available' ? 'active' : ''}`}
                   onClick={() => setTab('available')}>
-            📦 Available Parcels ({available.length})
+            <FaBox /> Available Parcels ({available.length})
           </button>
           <button className={`tab-btn ${tab === 'my' ? 'active' : ''}`}
                   onClick={() => setTab('my')}>
-            🚚 My Deliveries ({myDeliveries.length})
+            <FaTruck /> My Deliveries ({myDeliveries.length})
           </button>
         </div>
 
         {tab === 'available' && (
           <div className="parcel-list">
             {available.length === 0 ? (
-              <div className="empty-state">No available parcels right now</div>
+              <div className="empty-state">
+                <div style={{ fontSize: '3rem', marginBottom: '1rem', opacity: '0.5' }}><FaBox /></div>
+                <p style={{ fontSize: '1.125rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>No available parcels right now</p>
+                <p style={{ color: 'var(--text-secondary)' }}>Check back soon for new delivery opportunities</p>
+              </div>
             ) : available.map(c => (
               <div key={c.trackingId} className="parcel-card">
                 <div className="parcel-header">
@@ -111,15 +120,15 @@ export default function AgentDashboard() {
                   <StatusBadge status={c.status} />
                 </div>
                 <div className="parcel-info">
-                  <div><span>📍 Pickup:</span> {c.pickupAddress}</div>
-                  <div><span>🏁 Destination:</span> {c.destination}</div>
-                  <div><span>👤 Receiver:</span> {c.receiverName} ({c.receiverPhone})</div>
-                  <div><span>📦 Type:</span> {c.parcelType} — {c.weight}kg</div>
-                  <div><span>💰 Price:</span> ₹{c.price}</div>
+                  <div><span><FaMapMarkerAlt /> Pickup:</span> {c.pickupAddress}</div>
+                  <div><span><FaMapMarkerAlt /> Destination:</span> {c.destination}</div>
+                  <div><span><FaBox /> Receiver:</span> {c.receiverName} ({c.receiverPhone})</div>
+                  <div><span><FaBox /> Type:</span> {c.parcelType} — {c.weight}kg</div>
+                  <div><span><FaRupeeSign /> Price:</span> ₹{c.price}</div>
                 </div>
                 <button className="btn btn-primary" disabled={loading}
                         onClick={() => handleAccept(c.trackingId)}>
-                  ✅ Accept Parcel
+                  <FaCheckCircle /> Accept Parcel
                 </button>
               </div>
             ))}
@@ -129,7 +138,11 @@ export default function AgentDashboard() {
         {tab === 'my' && (
           <div className="parcel-list">
             {myDeliveries.length === 0 ? (
-              <div className="empty-state">You have no assigned deliveries</div>
+              <div className="empty-state">
+                <div style={{ fontSize: '3rem', marginBottom: '1rem', opacity: '0.5' }}><FaTruck /></div>
+                <p style={{ fontSize: '1.125rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>You have no assigned deliveries</p>
+                <p style={{ color: 'var(--text-secondary)' }}>Accept parcels from the Available Parcels tab to get started</p>
+              </div>
             ) : myDeliveries.map(c => (
               <div key={c.trackingId} className="parcel-card">
                 <div className="parcel-header">
@@ -137,10 +150,10 @@ export default function AgentDashboard() {
                   <StatusBadge status={c.status} />
                 </div>
                 <div className="parcel-info">
-                  <div><span>📍 Pickup:</span> {c.pickupAddress}</div>
-                  <div><span>🏁 Destination:</span> {c.destination}</div>
-                  <div><span>👤 Receiver:</span> {c.receiverName} ({c.receiverPhone})</div>
-                  <div><span>📦 Type:</span> {c.parcelType} — {c.weight}kg</div>
+                  <div><span><FaMapMarkerAlt /> Pickup:</span> {c.pickupAddress}</div>
+                  <div><span><FaMapMarkerAlt /> Destination:</span> {c.destination}</div>
+                  <div><span><FaBox /> Receiver:</span> {c.receiverName} ({c.receiverPhone})</div>
+                  <div><span><FaBox /> Type:</span> {c.parcelType} — {c.weight}kg</div>
                 </div>
                 <div className="action-row">
                   <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
@@ -149,7 +162,7 @@ export default function AgentDashboard() {
                       className="btn btn-secondary"
                       style={{ textDecoration: 'none' }}
                     >
-                      💬 Chat
+                      <FaComments /> Chat
                     </Link>
                     <VoiceCall trackingId={c.trackingId} label="Call Customer" disabled={false} />
                   </div>
@@ -157,17 +170,17 @@ export default function AgentDashboard() {
                   {nextStatus(c.status) && (
                     <button className="btn btn-secondary"
                             onClick={() => handleStatusUpdate(c.trackingId, nextStatus(c.status), c.destination)}>
-                      ➡️ Mark as {nextStatus(c.status).replace('_', ' ')}
+                      <FaArrowRight /> Mark as {nextStatus(c.status).replace('_', ' ')}
                     </button>
                   )}
                   {c.status === 'OUT_FOR_DELIVERY' && !c.otpVerified && (
                     <button className="btn btn-warning"
                             onClick={() => handleGenerateOtp(c.trackingId)}>
-                      🔑 Generate OTP
+                      <FaKey /> Generate OTP
                     </button>
                   )}
                   {c.status === 'DELIVERED' && (
-                    <span className="delivered-badge">✅ Delivered</span>
+                    <span className="delivered-badge"><FaCheckCircle /> Delivered</span>
                   )}
                 </div>
               </div>
@@ -179,7 +192,7 @@ export default function AgentDashboard() {
         {otpModal && (
           <div className="modal-overlay" onClick={() => setOtpModal(null)}>
             <div className="modal-box" onClick={e => e.stopPropagation()}>
-              <h3>🔑 Delivery OTP</h3>
+              <h3><FaKey /> Delivery OTP</h3>
               <p>Share this OTP with the receiver:</p>
               <div className="otp-display">{otpModal.generatedOtp}</div>
               <p style={{ marginTop: '1rem' }}>Enter OTP confirmed by receiver:</p>

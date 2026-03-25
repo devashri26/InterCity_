@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { authAPI } from '../api/services';
+import { FaTruck, FaExclamationCircle, FaCheckCircle, FaArrowLeft } from 'react-icons/fa';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -53,14 +54,14 @@ export default function ResetPassword() {
     return (
       <div className="auth-container">
         <div className="auth-box">
-          <div className="auth-logo">🚀 Inter-City</div>
+          <div className="auth-logo"><FaTruck style={{ fontSize: '2rem' }} /> Inter-City</div>
           <h2>Reset Password</h2>
-          <div className="alert alert-danger">❌ {error}</div>
-          <p style={{ textAlign: 'center', color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
+          <div className="alert alert-danger"><FaExclamationCircle /> {error}</div>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
             The reset link is invalid or has expired.
           </p>
-          <Link to="/login" className="btn btn-primary btn-block">
-            Back to Login
+          <Link to="/login" className="btn btn-primary btn-block" style={{ textDecoration: 'none' }}>
+            <FaArrowLeft /> Back to Login
           </Link>
         </div>
       </div>
@@ -70,11 +71,11 @@ export default function ResetPassword() {
   return (
     <div className="auth-container">
       <div className="auth-box">
-        <div className="auth-logo">🚀 Inter-City</div>
+        <div className="auth-logo"><FaTruck style={{ fontSize: '2rem' }} /> Inter-City</div>
         <div className="auth-subtitle">Create a new password</div>
         <h2>Reset Password</h2>
-        {error && <div className="alert alert-danger">❌ {error}</div>}
-        {success && <div className="alert alert-success">✓ {success}</div>}
+        {error && <div className="alert alert-danger"><FaExclamationCircle /> {error}</div>}
+        {success && <div className="alert alert-success"><FaCheckCircle /> {success}</div>}
         
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -105,7 +106,7 @@ export default function ResetPassword() {
         </form>
         
         <div className="auth-footer" style={{ marginTop:'1.5rem' }}>
-          <Link to="/login" style={{ color:'var(--primary)' }}>Back to Login</Link>
+          <Link to="/login" style={{ color:'var(--primary)', fontWeight: '600', textDecoration: 'none' }}><FaArrowLeft /> Back to Login</Link>
         </div>
       </div>
     </div>

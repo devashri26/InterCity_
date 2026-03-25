@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { courierAPI } from '../api/services';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
+import { FaUserShield, FaBox, FaTruck, FaCheckCircle, FaSearch, FaExclamationCircle, FaCheck } from 'react-icons/fa';
 
 const STATUSES = ['BOOKED','PICKED_UP','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED'];
 
@@ -68,19 +69,23 @@ export default function Admin() {
   return (
     <DashboardLayout>
       <div className="page-header">
-        <h1>⚙️ Admin Panel</h1>
+        <h1><FaUserShield /> Admin Panel</h1>
         <p>Manage all couriers and update delivery statuses</p>
       </div>
 
       {alert && (
         <div className={`alert alert-${alert.type}`}>
-          {alert.type === 'success' ? '✅' : '❌'} {alert.msg}
+          {alert.type === 'success' ? <FaCheck /> : <FaExclamationCircle />} {alert.msg}
         </div>
       )}
 
       {/* STATS */}
       <div className="dashboard-stats" style={{ marginBottom: '1.5rem' }}>
-        {[['📦', stats.total, 'Total Orders'], ['🚚', stats.active, 'Active'], ['✅', stats.delivered, 'Delivered']].map(([icon, val, label]) => (
+        {[
+          [<FaBox />, stats.total, 'Total Orders'],
+          [<FaTruck />, stats.active, 'Active'],
+          [<FaCheckCircle />, stats.delivered, 'Delivered']
+        ].map(([icon, val, label]) => (
           <div className="dash-stat" key={label}>
             <div className="stat-icon">{icon}</div>
             <div className="stat-info">
@@ -95,17 +100,20 @@ export default function Admin() {
       <div className="table-container">
         <div className="table-header">
           <h3>All Couriers</h3>
-          <input
-            className="form-control"
-            style={{ width: '220px' }}
-            placeholder="Search by tracking ID..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <FaSearch style={{ color: 'var(--text-muted)' }} />
+            <input
+              className="form-control"
+              style={{ width: '220px' }}
+              placeholder="Search by tracking ID..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
         </div>
 
         {loading ? <div className="spinner" /> : filtered.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>No couriers found.</div>
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>No couriers found.</div>
         ) : (
           <table>
             <thead>
@@ -127,7 +135,7 @@ export default function Admin() {
                   <td><StatusBadge status={c.status} /></td>
                   <td style={{ display: 'flex', gap: '0.5rem' }}>
                     <button className="btn btn-primary btn-sm" onClick={() => openModal(c.trackingId, c.status)}>Update</button>
-                    <Link to={`/track?id=${c.trackingId}`} className="btn btn-secondary btn-sm">Track</Link>
+                    <Link to={`/track?id=${c.trackingId}`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Track</Link>
                   </td>
                 </tr>
               ))}
