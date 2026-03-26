@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface CourierRepository extends JpaRepository<Courier, Long> {
     Optional<Courier> findByTrackingId(String trackingId);
+    Optional<Courier> findByTrackingIdAndSender_EmailIgnoreCase(String trackingId, String email);
+    Optional<Courier> findByTrackingIdIgnoreCaseAndSender_EmailIgnoreCase(String trackingId, String email);
     List<Courier> findBySender(User sender);
     List<Courier> findByStatus(Courier.CourierStatus status);
     List<Courier> findByAssignedAgent(User agent);

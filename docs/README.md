@@ -81,7 +81,7 @@ Runs on: `http://localhost:5173`
 | Role           | Access                                      |
 |----------------|---------------------------------------------|
 | CUSTOMER       | Book courier, track parcel, view orders     |
-| DELIVERY_AGENT | Accept parcels, update status, deliver OTP  |
+| DELIVERY_AGENT | Accept parcels, update status, verify delivery OTP  |
 | ADMIN          | Manage all users, couriers, assign agents   |
 
 ---

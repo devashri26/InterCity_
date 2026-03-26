@@ -1,5 +1,11 @@
 package com.courier.service;
 
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import com.courier.dto.CourierRequest;
 import com.courier.model.Courier;
 import com.courier.model.TrackingHistory;
@@ -7,11 +13,6 @@ import com.courier.model.User;
 import com.courier.repository.CourierRepository;
 import com.courier.repository.TrackingRepository;
 import com.courier.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.UUID;
 
 @Service
 public class CourierService {
@@ -19,6 +20,7 @@ public class CourierService {
     @Autowired private CourierRepository courierRepository;
     @Autowired private TrackingRepository trackingRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private EmailService emailService;
 
     public Courier createCourier(CourierRequest req, String senderEmail) {
         User sender = userRepository.findByEmail(senderEmail)
@@ -35,6 +37,7 @@ public class CourierService {
         
         // Calculate price based on weight and distance
         Double distance = req.getDistance() != null ? req.getDistance() : 0.0;
+        courier.setDistance(distance);
         Double price = calculatePrice(req.getWeight(), distance);
         courier.setPrice(price);
         
@@ -60,6 +63,13 @@ public class CourierService {
                 .orElseThrow(() -> new RuntimeException("Courier not found"));
     }
 
+    public Courier getByTrackingIdAndSenderEmailIgnoreCase(String trackingId, String email) {
+        String t = trackingId != null ? trackingId.trim() : null;
+        String e = email != null ? email.trim() : null;
+        return courierRepository.findByTrackingIdIgnoreCaseAndSender_EmailIgnoreCase(t, e)
+                .orElseThrow(() -> new RuntimeException("Access denied or courier not found"));
+    }
+
     public List<Courier> getAllCouriers() {
         return courierRepository.findAll();
     }
@@ -72,7 +82,20 @@ public class CourierService {
 
     public Courier updateStatus(String trackingId, String status, String location) {
         Courier courier = getByTrackingId(trackingId);
-        courier.setStatus(Courier.CourierStatus.valueOf(status.toUpperCase()));
+        Courier.CourierStatus nextStatus = Courier.CourierStatus.valueOf(status.toUpperCase());
+        courier.setStatus(nextStatus);
+
+        // Generate OTP exactly when the parcel moves to OUT_FOR_DELIVERY.
+        // The customer tracking page will poll /api/courier/{trackingId}/otp.
+        // We avoid regenerating if an OTP already exists.
+        String currentOtp = courier.getDeliveryOtp();
+        boolean otpMissing = (currentOtp == null || currentOtp.trim().isEmpty());
+        if (nextStatus == Courier.CourierStatus.OUT_FOR_DELIVERY && otpMissing) {
+            String otp = String.valueOf((int) (Math.random() * 9000) + 1000);
+            courier.setDeliveryOtp(otp);
+            System.out.println("[updateStatus] Generated deliveryOtp for trackingId=" + trackingId + " otp=" + otp);
+        }
+
         courierRepository.save(courier);
 
         TrackingHistory history = new TrackingHistory();
@@ -114,17 +137,29 @@ public class CourierService {
         return courierRepository.findByAssignedAgent(agent);
     }
 
-    public String generateOtp(String trackingId) {
+    public void generateOtp(String trackingId) {
         Courier courier = getByTrackingId(trackingId);
-        String otp = String.valueOf((int)(Math.random() * 9000) + 1000);
+        String currentOtp = courier.getDeliveryOtp();
+        boolean otpMissing = (currentOtp == null || currentOtp.trim().isEmpty());
+        if (!otpMissing) {
+            // OTP already exists; do not overwrite.
+            System.out.println("[generateOtp] skipping generation (already exists) trackingId=" + trackingId);
+            return;
+        }
+
+        String otp = String.valueOf((int) (Math.random() * 9000) + 1000);
         courier.setDeliveryOtp(otp);
         courierRepository.save(courier);
-        return otp;
+
+        // OTP is generated and stored, but we intentionally do not email it.
+        // The customer can view the OTP directly on the tracking page.
+        System.out.println("[generateOtp] trackingId=" + trackingId + " deliveryOtp=" + otp);
     }
 
     public Courier confirmDelivery(String trackingId, String otp) {
         Courier courier = getByTrackingId(trackingId);
-        if (!otp.equals(courier.getDeliveryOtp())) {
+        String expectedOtp = courier.getDeliveryOtp();
+        if (otp == null || expectedOtp == null || !otp.equals(expectedOtp)) {
             throw new RuntimeException("Invalid OTP");
         }
         courier.setOtpVerified(true);
@@ -141,8 +176,8 @@ public class CourierService {
     }
 
     private double calculatePrice(Double weight, Double distance) {
-        if (weight == null || weight <= 0) weight = 0.0;
-        if (distance == null || distance <= 0) distance = 0.0;
+        if (weight == null || weight.isNaN() || weight <= 0) weight = 0.0;
+        if (distance == null || distance.isNaN() || distance <= 0) distance = 0.0;
         
         // Base price: ₹20
         double basePrice = 20.0;

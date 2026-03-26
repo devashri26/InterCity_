@@ -11,7 +11,7 @@ export default function AgentDashboard() {
   const [available, setAvailable] = useState([]);
   const [myDeliveries, setMyDeliveries] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [otpModal, setOtpModal] = useState(null); // { trackingId, generatedOtp }
+  const [otpModal, setOtpModal] = useState(null); // { trackingId }
   const [otpInput, setOtpInput] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -19,19 +19,31 @@ export default function AgentDashboard() {
     try {
       const res = await deliveryAPI.getAvailable();
       setAvailable(res.data);
-    } catch { setMsg('Failed to load available parcels'); }
+    } catch (e) {
+      const status = e?.response?.status;
+      const payload = e?.response?.data;
+      const msg = payload?.message || payload?.error || (typeof payload === 'string' ? payload : null);
+      setMsg(`Failed to load available parcels (${status ?? 'ERR'}): ${msg ?? e?.message ?? 'Unknown error'}`);
+    }
   };
 
   const loadMyDeliveries = async () => {
     try {
       const res = await deliveryAPI.getMyDeliveries();
       setMyDeliveries(res.data);
-    } catch { setMsg('Failed to load your deliveries'); }
+    } catch (e) {
+      const status = e?.response?.status;
+      const payload = e?.response?.data;
+      const msg = payload?.message || payload?.error || (typeof payload === 'string' ? payload : null);
+      setMsg(`Failed to load your deliveries (${status ?? 'ERR'}): ${msg ?? e?.message ?? 'Unknown error'}`);
+    }
   };
 
   useEffect(() => {
-    loadAvailable();
-    loadMyDeliveries();
+    (async () => {
+      await loadAvailable();
+      await loadMyDeliveries();
+    })();
   }, []);
 
   const handleAccept = async (trackingId) => {
@@ -56,12 +68,12 @@ export default function AgentDashboard() {
     } catch { setMsg('Failed to update status'); }
   };
 
-  const handleGenerateOtp = async (trackingId) => {
-    try {
-      const res = await deliveryAPI.generateOtp(trackingId);
-      setOtpModal({ trackingId, generatedOtp: res.data.otp });
-      setOtpInput('');
-    } catch { setMsg('Failed to generate OTP'); }
+  const handleEnterOtp = (trackingId) => {
+    // Do NOT generate a new OTP here.
+    // OTP should already be available for the customer (e.g., generated when OUT_FOR_DELIVERY happened).
+    setOtpModal({ trackingId });
+    setOtpInput('');
+    setMsg('');
   };
 
   const handleConfirmDelivery = async () => {
@@ -174,9 +186,8 @@ export default function AgentDashboard() {
                     </button>
                   )}
                   {c.status === 'OUT_FOR_DELIVERY' && !c.otpVerified && (
-                    <button className="btn btn-warning"
-                            onClick={() => handleGenerateOtp(c.trackingId)}>
-                      <FaKey /> Generate OTP
+                    <button className="btn btn-warning" onClick={() => handleEnterOtp(c.trackingId)}>
+                      <FaKey /> Enter OTP
                     </button>
                   )}
                   {c.status === 'DELIVERED' && (
@@ -192,10 +203,9 @@ export default function AgentDashboard() {
         {otpModal && (
           <div className="modal-overlay" onClick={() => setOtpModal(null)}>
             <div className="modal-box" onClick={e => e.stopPropagation()}>
-              <h3><FaKey /> Delivery OTP</h3>
-              <p>Share this OTP with the receiver:</p>
-              <div className="otp-display">{otpModal.generatedOtp}</div>
-              <p style={{ marginTop: '1rem' }}>Enter OTP confirmed by receiver:</p>
+              <h3><FaKey /> Confirm Delivery</h3>
+              <p>Enter the 4-digit OTP shared by the customer.</p>
+              <p style={{ marginTop: '1rem' }}>Enter OTP provided by customer:</p>
               <input
                 className="otp-input"
                 type="text"

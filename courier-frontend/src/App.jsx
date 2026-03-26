@@ -32,13 +32,15 @@ class ErrorBoundary extends Component {
 
 function PrivateRoute({ children, roles }) {
   const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
+  const token = localStorage.getItem('token');
+  if (!token || !user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
 function GuestRoute({ children }) {
   const { user } = useAuth();
+  // AuthContext already clears `user` when token is missing, so this is mostly a safety net.
   if (user) return <Navigate to="/dashboard" replace />;
   return children;
 }

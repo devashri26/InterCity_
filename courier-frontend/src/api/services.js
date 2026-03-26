@@ -12,6 +12,7 @@ export const courierAPI = {
   getAll: () => api.get('/courier'),
   getMy: () => api.get('/courier/my'),
   getByTracking: (id) => api.get(`/courier/${id}`),
+  getOtp: (trackingId) => api.get(`/courier/${trackingId}/otp`),
   updateStatus: (trackingId, status, location) =>
     api.put(`/courier/status/${trackingId}`, { status, location }),
 };

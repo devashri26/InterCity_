@@ -4,7 +4,13 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
+    const token = localStorage.getItem('token');
     const u = localStorage.getItem('user');
+    // If we don't have a token, don't allow stale user data to keep protected routes open.
+    if (!token) {
+      if (u) localStorage.removeItem('user');
+      return null;
+    }
     return u ? JSON.parse(u) : null;
   });
 

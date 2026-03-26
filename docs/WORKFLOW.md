@@ -33,9 +33,9 @@ Mark IN_TRANSIT → status: IN_TRANSIT
       ↓
 Mark Out for Delivery → status: OUT_FOR_DELIVERY
       ↓
-Generate OTP → share with receiver
+Generate OTP → send to customer email + display on tracking page
       ↓
-Receiver confirms OTP → status: DELIVERED
+Customer provides OTP to agent → agent verifies → status: DELIVERED
 ```
 
 ---
