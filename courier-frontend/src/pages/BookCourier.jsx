@@ -52,16 +52,35 @@ export default function BookCourier() {
     setError('');
     try {
       // Convert weight to kg
-      const weightInKg = parseFloat(form.weight) * (form.weightUnit === 'g' ? 0.001 : 1);
+      const weightRaw = parseFloat(form.weight);
+      const distanceValue = parseFloat(form.distance);
+      const weightInKg = weightRaw * (form.weightUnit === 'g' ? 0.001 : 1);
+
+      if (!Number.isFinite(weightInKg) || weightInKg <= 0) {
+        setError('Enter a valid weight.');
+        return;
+      }
+      if (!Number.isFinite(distanceValue) || distanceValue <= 0) {
+        setError('Enter a valid distance.');
+        return;
+      }
       
       const { data } = await courierAPI.create({ 
         ...form, 
         weight: weightInKg,
-        distance: parseFloat(form.distance)
+        distance: distanceValue
       });
       setBooked(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Booking failed');
+      const status = err?.response?.status;
+      const payload = err?.response?.data;
+      const msg = payload?.message || payload?.error;
+      // Show backend error clearly so we can fix the actual cause (auth/validation/etc).
+      setError(
+        msg
+          ? `Booking failed (${status}): ${msg}`
+          : `Booking failed (${status}): ${typeof payload === 'string' ? payload : JSON.stringify(payload)}`
+      );
     } finally {
       setLoading(false);
     }

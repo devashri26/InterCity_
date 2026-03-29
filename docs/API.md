@@ -86,6 +86,19 @@ Returns all couriers in the system.
 
 ---
 
+### Get Delivery OTP
+`GET /courier/{trackingId}/otp`
+
+Returns the delivery OTP for the authenticated customer who owns the courier. Only works when status is `OUT_FOR_DELIVERY` and OTP has been generated.
+
+**Response:**
+```json
+{ "otp": "4821" }
+```
+*Returns `{"otp": null}` if no OTP available*
+
+---
+
 ### Update Status (Admin)
 `PUT /courier/status/{trackingId}`
 
@@ -141,11 +154,11 @@ Returns all parcels assigned to the logged-in agent.
 ### Generate OTP
 `POST /delivery/otp/{trackingId}`
 
-Generates a 4-digit OTP for delivery confirmation.
+Generates a 4-digit OTP for delivery confirmation and sends it to the customer's email.
 
 **Response:**
 ```json
-{ "otp": "4821" }
+"OTP sent to customer email"
 ```
 
 ---

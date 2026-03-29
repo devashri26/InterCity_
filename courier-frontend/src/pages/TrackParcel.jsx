@@ -25,8 +25,10 @@ export default function TrackParcel() {
   const [input, setInput] = useState(searchParams.get('id') || '');
   const [courier, setCourier] = useState(null);
   const [history, setHistory] = useState([]);
+  const [historyError, setHistoryError] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [otp, setOtp] = useState(null);
 
   useEffect(() => {
     if (searchParams.get('id')) doTrack(searchParams.get('id'));
@@ -35,13 +37,76 @@ export default function TrackParcel() {
   const doTrack = async (id) => {
     const trackId = id || input.trim();
     if (!trackId) return;
-    setLoading(true); setNotFound(false); setCourier(null); setHistory([]);
+    setLoading(true);
+    setNotFound(false);
+    setCourier(null);
+    setHistory([]);
+    setHistoryError(false);
+    setOtp(null);
     try {
-      const [c, h] = await Promise.all([courierAPI.getByTracking(trackId), trackingAPI.track(trackId)]);
-      setCourier(c.data); setHistory(h.data);
-    } catch (err) { void err; setNotFound(true); }
+      const c = await courierAPI.getByTracking(trackId);
+      setCourier(c.data);
+
+      try {
+        const h = await trackingAPI.track(trackId);
+        setHistory(h.data || []);
+      } catch {
+        setHistoryError(true);
+        setHistory([]);
+      }
+    } catch (err) {
+      void err;
+      setNotFound(true);
+    }
     finally { setLoading(false); }
   };
+
+  // Fetch delivery OTP once the parcel is out for delivery.
+  useEffect(() => {
+    if (!courier || courier.status !== 'OUT_FOR_DELIVERY') return;
+
+    let cancelled = false;
+    let intervalId = null;
+
+    const fetchOtp = async () => {
+      try {
+        const otpRes = await courierAPI.getOtp(courier.trackingId);
+        if (cancelled) return;
+        const nextOtp = otpRes?.data?.otp ?? null;
+        setOtp(nextOtp);
+        // Stop polling once we get the OTP.
+        if (nextOtp && intervalId) window.clearInterval(intervalId);
+      } catch {
+        if (!cancelled) setOtp(null);
+      }
+    };
+
+    // Immediate fetch + poll until OTP appears.
+    fetchOtp();
+    intervalId = window.setInterval(fetchOtp, 3000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [courier?.trackingId, courier?.status]);
+
+  // Keep courier status fresh so OTP can appear once the agent switches to OUT_FOR_DELIVERY.
+  useEffect(() => {
+    if (!courier?.trackingId) return;
+    if (courier.status === 'DELIVERED') return;
+
+    const intervalId = window.setInterval(async () => {
+      try {
+        const res = await courierAPI.getByTracking(courier.trackingId);
+        setCourier(res.data);
+      } catch {
+        // Ignore transient errors; UI will re-render on next successful tick.
+      }
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [courier?.trackingId, courier?.status]);
 
   const currentIdx = courier ? STATUSES.indexOf(courier.status) : -1;
 
@@ -104,6 +169,25 @@ export default function TrackParcel() {
                 <div className="info-label">Current Status</div>
                 <div className="info-value"><StatusBadge status={courier.status} /></div>
               </div>
+              {otp && (
+                <div className="info-item">
+                  <div className="info-label">Delivery OTP</div>
+                  <div className="info-value" style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--primary)', letterSpacing: '0.2rem' }}>
+                    {otp}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                    Share this OTP with the delivery agent to confirm delivery
+                  </div>
+                </div>
+              )}
+              {!otp && courier?.status === 'OUT_FOR_DELIVERY' && (
+                <div className="info-item">
+                  <div className="info-label">Delivery OTP</div>
+                  <div className="info-value" style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                    OTP is not available right now. Try again in a few seconds.
+                  </div>
+                </div>
+              )}
               <div className="info-item">
                 <div className="info-label">Booked On</div>
                 <div className="info-value">{formatDate(courier.createdAt)}</div>
@@ -139,16 +223,26 @@ export default function TrackParcel() {
             <div className="card">
               <h3 style={{ marginBottom:'1.5rem', fontSize:'16px', fontWeight:'600', color:'var(--text-primary)' }}>Tracking History</h3>
               <div className="timeline">
-                {history.map((h, i) => (
-                  <div key={h.id} className={`timeline-item ${i === history.length - 1 ? 'active' : 'completed'}`}>
-                    <div className="timeline-dot">{STATUS_ICONS[h.status]}</div>
-                    <div className="timeline-content">
-                      <div className="tl-status">{STATUS_LABELS[h.status] || h.status}</div>
-                      <div className="tl-location"><FaMapMarkerAlt /> {h.location}</div>
-                      <div className="tl-time"><FaClock /> {formatDate(h.timestamp)}</div>
-                    </div>
+                {historyError ? (
+                  <div style={{ color: 'var(--text-muted)', padding: '1rem 0' }}>
+                    Failed to load tracking history. Please try again.
                   </div>
-                ))}
+                ) : history.length === 0 ? (
+                  <div style={{ color: 'var(--text-muted)', padding: '1rem 0' }}>
+                    No tracking history yet for this parcel.
+                  </div>
+                ) : (
+                  history.map((h, i) => (
+                    <div key={h.id} className={`timeline-item ${i === history.length - 1 ? 'active' : 'completed'}`}>
+                      <div className="timeline-dot">{STATUS_ICONS[h.status]}</div>
+                      <div className="timeline-content">
+                        <div className="tl-status">{STATUS_LABELS[h.status] || h.status}</div>
+                        <div className="tl-location"><FaMapMarkerAlt /> {h.location}</div>
+                        <div className="tl-time"><FaClock /> {formatDate(h.timestamp)}</div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

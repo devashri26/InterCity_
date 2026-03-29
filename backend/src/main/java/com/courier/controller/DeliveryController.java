@@ -1,14 +1,21 @@
 package com.courier.controller;
 
-import com.courier.model.Courier;
-import com.courier.service.CourierService;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import com.courier.model.Courier;
+import com.courier.service.CourierService;
 
 @RestController
 @RequestMapping("/api/delivery")
@@ -43,9 +50,10 @@ public class DeliveryController {
 
     // Generate OTP for delivery
     @PostMapping("/otp/{trackingId}")
-    public ResponseEntity<Map<String, String>> generateOtp(@PathVariable String trackingId) {
-        String otp = courierService.generateOtp(trackingId);
-        return ResponseEntity.ok(Map.of("otp", otp));
+    public ResponseEntity<String> generateOtp(@PathVariable String trackingId) {
+        System.out.println("[DeliveryController.generateOtp] trackingId=" + trackingId);
+        courierService.generateOtp(trackingId);
+        return ResponseEntity.ok("OTP generated for customer");
     }
 
     // Confirm delivery with OTP

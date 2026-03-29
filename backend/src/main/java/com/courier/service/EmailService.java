@@ -59,4 +59,41 @@ public class EmailService {
             throw new RuntimeException("Failed to send email: " + e.getMessage());
         }
     }
+
+    public void sendOtpEmail(String email, String otp, String trackingId) {
+        System.out.println("========================================");
+        System.out.println("📧 Sending OTP email...");
+        System.out.println("To: " + email);
+        System.out.println("OTP: " + otp);
+        System.out.println("Tracking ID: " + trackingId);
+        System.out.println("========================================");
+
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(email);
+            message.setSubject("Delivery OTP - " + trackingId);
+            message.setText("Hello,\n\n" +
+                    "Your parcel with tracking ID " + trackingId + " is ready for delivery.\n\n" +
+                    "Your delivery OTP is: " + otp + "\n\n" +
+                    "Please share this OTP with the delivery agent to confirm delivery.\n\n" +
+                    "If you did not request this delivery, please contact our support team.\n\n" +
+                    "Best regards,\n" +
+                    "Inter-City Courier Team");
+
+            System.out.println("📤 Sending OTP email via SMTP...");
+            mailSender.send(message);
+            System.out.println("✅ SUCCESS! OTP email sent to: " + email);
+            System.out.println("========================================");
+        } catch (Exception e) {
+            System.err.println("========================================");
+            System.err.println("❌ FAILED to send OTP email!");
+            System.err.println("Error: " + e.getClass().getName());
+            System.err.println("Message: " + e.getMessage());
+            System.err.println("========================================");
+            e.printStackTrace();
+
+            throw new RuntimeException("Failed to send OTP email: " + e.getMessage());
+        }
+    }
 }
