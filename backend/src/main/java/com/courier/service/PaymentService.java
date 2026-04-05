@@ -1,5 +1,8 @@
 package com.courier.service;
 
+import com.razorpay.Order;
+import com.razorpay.RazorpayClient;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -12,33 +15,36 @@ import java.util.*;
 @Service
 public class PaymentService {
 
-    @Value("${razorpay.key.id:rzp_test_key}")
+    @Value("${razorpay.key.id}")
     private String razorpayKeyId;
 
-    @Value("${razorpay.key.secret:rzp_test_secret}")
+    @Value("${razorpay.key.secret}")
     private String razorpayKeySecret;
 
     @Autowired
     private CourierRepository courierRepository;
 
     /**
-     * Create Razorpay order
+     * Create a real Razorpay order via SDK
      */
     public Map<String, Object> createRazorpayOrder(Long amount, String currency, String bookingId, String description) {
-        Map<String, Object> response = new HashMap<>();
-        
         try {
-            // In production, use Razorpay SDK to create order
-            // For now, generate a mock order ID
-            String orderId = "order_" + System.currentTimeMillis();
-            
-            response.put("orderId", orderId);
-            response.put("amount", amount);
-            response.put("currency", currency);
+            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+
+            JSONObject options = new JSONObject();
+            options.put("amount", amount);          // already in paise from frontend
+            options.put("currency", currency != null ? currency : "INR");
+            options.put("receipt", bookingId);
+            options.put("notes", new JSONObject().put("bookingId", bookingId).put("description", description));
+
+            Order order = client.orders.create(options);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("orderId", order.get("id"));
+            response.put("amount", order.get("amount"));
+            response.put("currency", order.get("currency"));
             response.put("bookingId", bookingId);
-            response.put("description", description);
             response.put("keyId", razorpayKeyId);
-            
             return response;
         } catch (Exception e) {
             throw new RuntimeException("Failed to create Razorpay order: " + e.getMessage());
@@ -46,93 +52,63 @@ public class PaymentService {
     }
 
     /**
-     * Verify Razorpay signature
+     * Verify Razorpay HMAC-SHA256 signature
      */
     public boolean verifyRazorpaySignature(String orderId, String paymentId, String signature) {
         try {
             String payload = orderId + "|" + paymentId;
-            String expectedSignature = generateSignature(payload, razorpayKeySecret);
+            String expectedSignature = generateHmac(payload, razorpayKeySecret);
             return expectedSignature.equals(signature);
         } catch (Exception e) {
             throw new RuntimeException("Signature verification failed: " + e.getMessage());
         }
     }
 
-    /**
-     * Generate HMAC SHA256 signature
-     */
-    private String generateSignature(String payload, String secret) throws Exception {
+    private String generateHmac(String payload, String secret) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
-        SecretKeySpec keySpec = new SecretKeySpec(secret.getBytes(), "HmacSHA256");
-        mac.init(keySpec);
-        byte[] hash = mac.doFinal(payload.getBytes());
-        
-        StringBuilder hexString = new StringBuilder();
+        mac.init(new SecretKeySpec(secret.getBytes("UTF-8"), "HmacSHA256"));
+        byte[] hash = mac.doFinal(payload.getBytes("UTF-8"));
+        StringBuilder sb = new StringBuilder();
         for (byte b : hash) {
-            String hex = Integer.toHexString(0xff & b);
-            if (hex.length() == 1) hexString.append('0');
-            hexString.append(hex);
+            sb.append(String.format("%02x", b));
         }
-        return hexString.toString();
+        return sb.toString();
     }
 
     /**
-     * Update booking payment status
+     * Update booking payment status in DB
      */
     public void updateBookingPaymentStatus(String bookingId, String paymentId, String status) {
-        try {
-            Optional<Courier> courier = courierRepository.findByTrackingId(bookingId);
-            
-            if (courier.isPresent()) {
-                Courier c = courier.get();
-                c.setPaymentId(paymentId);
-                c.setPaymentStatus(status);
-                c.setPaymentDate(new Date());
-                
-                // If payment is successful, update courier status to BOOKED
-                if ("PAID".equals(status)) {
-                    c.setStatus("BOOKED");
-                }
-                
-                courierRepository.save(c);
-            } else {
-                throw new RuntimeException("Booking not found: " + bookingId);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to update payment status: " + e.getMessage());
+        Optional<Courier> optional = courierRepository.findByTrackingId(bookingId);
+        if (optional.isEmpty()) {
+            throw new RuntimeException("Booking not found: " + bookingId);
         }
+        Courier c = optional.get();
+        c.setPaymentId(paymentId);
+        c.setPaymentStatus(status);
+        c.setPaymentDate(new Date());
+        if ("PAID".equals(status)) {
+            c.setStatus("BOOKED");
+        }
+        courierRepository.save(c);
     }
 
-    /**
-     * Get payment status
-     */
     public Map<String, Object> getPaymentStatus(String bookingId) {
-        Map<String, Object> response = new HashMap<>();
-        
-        try {
-            Optional<Courier> courier = courierRepository.findByTrackingId(bookingId);
-            
-            if (courier.isPresent()) {
-                Courier c = courier.get();
-                response.put("bookingId", bookingId);
-                response.put("paymentStatus", c.getPaymentStatus());
-                response.put("paymentId", c.getPaymentId());
-                response.put("amount", c.getPrice());
-                response.put("paymentDate", c.getPaymentDate());
-                response.put("courierStatus", c.getStatus());
-            } else {
-                throw new RuntimeException("Booking not found: " + bookingId);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to get payment status: " + e.getMessage());
+        Optional<Courier> optional = courierRepository.findByTrackingId(bookingId);
+        if (optional.isEmpty()) {
+            throw new RuntimeException("Booking not found: " + bookingId);
         }
-        
+        Courier c = optional.get();
+        Map<String, Object> response = new HashMap<>();
+        response.put("bookingId", bookingId);
+        response.put("paymentStatus", c.getPaymentStatus());
+        response.put("paymentId", c.getPaymentId());
+        response.put("amount", c.getPrice());
+        response.put("paymentDate", c.getPaymentDate());
+        response.put("courierStatus", c.getStatus());
         return response;
     }
 
-    /**
-     * Get Razorpay public key ID
-     */
     public String getRazorpayKeyId() {
         return razorpayKeyId;
     }
