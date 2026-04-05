@@ -39,6 +39,7 @@ D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSyst
 D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSystem\backend\src\main\java\com\courier\controller\DiagnosticController.java
 D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSystem\backend\src\main\java\com\courier\service\PhonePePaymentService.java
 D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSystem\backend\src\main\java\com\courier\service\UserDetailsServiceImpl.java
+D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSystem\backend\src\main\java\com\courier\dto\UserProfileDTO.java
 D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSystem\backend\src\main\java\com\courier\dto\ResetPasswordRequest.java
 D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSystem\backend\src\main\java\com\courier\dto\ChatSendRequest.java
 D:\Super_30_sem-3\Documentation\CourierManagementSystem2.0\CourierManagementSystem\backend\src\main\java\com\courier\dto\WebRtcSignalMessage.java

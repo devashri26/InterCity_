@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FaHome, FaBox, FaMapMarkerAlt, FaClipboardList, FaUserShield, FaTruck, FaPlus } from 'react-icons/fa';
+import { FaHome, FaBox, FaMapMarkerAlt, FaClipboardList, FaUserShield, FaTruck, FaPlus, FaUser } from 'react-icons/fa';
 
 export default function Sidebar() {
   const { user } = useAuth();
@@ -20,6 +20,7 @@ export default function Sidebar() {
           </>
         )}
         <li><NavLink to="/track"><span className="icon"><FaMapMarkerAlt /></span> Track Parcel</NavLink></li>
+        <li><NavLink to="/profile"><span className="icon"><FaUser /></span> My Profile</NavLink></li>
         {user?.role === 'ADMIN' && (
           <li><NavLink to="/admin"><span className="icon"><FaUserShield /></span> Admin Panel</NavLink></li>
         )}

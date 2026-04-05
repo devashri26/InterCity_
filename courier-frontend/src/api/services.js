@@ -35,3 +35,9 @@ export const deliveryAPI = {
 export const chatAPI = {
   getChat: (trackingId) => api.get(`/chat/${trackingId}`),
 };
+
+export const userAPI = {
+  getProfile: () => api.get('/users/me'),
+  updateProfile: (data) => api.put('/users/me', data),
+  changePassword: (data) => api.put('/users/me/password', data),
+};

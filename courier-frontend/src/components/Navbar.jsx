@@ -26,7 +26,7 @@ export default function Navbar() {
       <div className="nav-user">
         {user ? (
           <>
-            <span className="user-name"><FaUser style={{ fontSize: '0.9rem' }} /> {user.name}</span>
+            <Link to="/profile" className="user-name" style={{ cursor: 'pointer' }}><FaUser style={{ fontSize: '0.9rem' }} /> {user.name}</Link>
             {user.role === 'ADMIN' && <Link to="/admin" className="btn btn-secondary btn-sm"><FaUserShield /> Admin</Link>}
             <button className="btn btn-secondary btn-sm" onClick={handleLogout}><FaSignOutAlt /> Logout</button>
           </>

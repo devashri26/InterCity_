@@ -2,6 +2,7 @@ com\courier\model\Courier.class
 com\courier\controller\CourierController.class
 com\courier\repository\UserRepository.class
 com\courier\dto\ResetPasswordRequest.class
+com\courier\dto\UserProfileDTO.class
 com\courier\controller\DiagnosticController.class
 com\courier\dto\PaymentVerifyRequest.class
 com\courier\service\PaymentService.class
