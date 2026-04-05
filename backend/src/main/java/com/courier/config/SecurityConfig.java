@@ -36,6 +36,7 @@ public class SecurityConfig {
                 // Allow courier-related endpoints (including OTP) so Track page can display OTP.
                 .requestMatchers("/api/courier/**").permitAll()
                 .requestMatchers("/ws/**").permitAll()
+                .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
