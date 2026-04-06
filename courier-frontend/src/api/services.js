@@ -35,3 +35,25 @@ export const deliveryAPI = {
 export const chatAPI = {
   getChat: (trackingId) => api.get(`/chat/${trackingId}`),
 };
+
+export const userAPI = {
+  getProfile: () => api.get('/users/me'),
+  updateProfile: (data) => api.put('/users/me', data),
+  changePassword: (data) => api.put('/users/me/password', data),
+};
+
+export const adminAPI = {
+  getStats: () => api.get('/admin/stats'),
+  getAnalytics: () => api.get('/admin/analytics'),
+  // Users
+  getUsers: () => api.get('/admin/users'),
+  updateUser: (id, data) => api.put(`/admin/users/${id}`, data),
+  deleteUser: (id) => api.delete(`/admin/users/${id}`),
+  resetUserPassword: (id, newPassword) => api.put(`/admin/users/${id}/reset-password`, { newPassword }),
+  // Couriers
+  getCouriers: () => api.get('/admin/couriers'),
+  updateCourierStatus: (trackingId, status, location) => api.put(`/admin/couriers/${trackingId}/status`, { status, location }),
+  assignAgent: (trackingId, agentId) => api.put(`/admin/couriers/${trackingId}/assign`, { agentId }),
+  deleteCourier: (trackingId) => api.delete(`/admin/couriers/${trackingId}`),
+  getTrackingHistory: (trackingId) => api.get(`/admin/couriers/${trackingId}/history`),
+};

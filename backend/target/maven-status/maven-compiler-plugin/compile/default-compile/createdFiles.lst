@@ -2,6 +2,7 @@ com\courier\model\Courier.class
 com\courier\controller\CourierController.class
 com\courier\repository\UserRepository.class
 com\courier\dto\ResetPasswordRequest.class
+com\courier\dto\UserProfileDTO.class
 com\courier\controller\DiagnosticController.class
 com\courier\dto\PaymentVerifyRequest.class
 com\courier\service\PaymentService.class
@@ -35,6 +36,7 @@ com\courier\dto\WebRtcSignalMessage.class
 com\courier\model\ChatMessage.class
 com\courier\controller\AuthController.class
 com\courier\dto\PaymentRequest.class
+com\courier\controller\AdminController.class
 com\courier\config\JwtUtil.class
 com\courier\controller\LocationController.class
 com\courier\model\DeliveryAgent.class

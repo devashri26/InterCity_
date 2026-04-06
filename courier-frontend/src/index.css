@@ -1184,3 +1184,231 @@ footer .footer-logo {
     transform: translateY(0);
   }
 }
+
+/* ── Profile Page ── */
+.profile-page { max-width: 860px; margin: 0 auto; }
+
+.profile-header-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-lg);
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+}
+
+.profile-avatar-wrap { position: relative; flex-shrink: 0; }
+
+.profile-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-initials { font-size: 2rem; font-weight: 700; color: #fff; }
+
+.avatar-edit-btn {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  border: 2px solid var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  transition: var(--transition);
+}
+.avatar-edit-btn:hover { background: var(--primary-dark); transform: scale(1.1); }
+
+.profile-header-info { flex: 1; }
+.profile-header-info h1 { font-size: 22px; font-weight: 700; margin-bottom: 0.25rem; }
+.profile-email { font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.5rem; }
+.member-since { font-size: 12px; color: var(--text-muted); margin-top: 0.4rem; }
+
+.role-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: var(--border-radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.role-customer { background: rgba(124, 58, 237, 0.1); color: var(--primary); }
+.role-delivery_agent { background: rgba(16, 185, 129, 0.1); color: var(--secondary); }
+.role-admin { background: rgba(245, 158, 11, 0.1); color: var(--accent); }
+
+.profile-header-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-start; }
+
+.profile-section { margin-bottom: 1.5rem; }
+.section-heading {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.field-display {
+  padding: 11px 12px;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--text-primary);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.text-muted { color: var(--text-muted); font-style: italic; }
+
+.vehicle-display { gap: 0.5rem; font-weight: 600; }
+
+.agent-status-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: rgba(16, 185, 129, 0.06);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+}
+.agent-status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.agent-status-dot.active {
+  background: var(--secondary);
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+  animation: pulse 2s infinite;
+}
+
+.pw-input-wrap { position: relative; }
+.pw-input-wrap .form-control { padding-right: 44px; }
+.pw-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+}
+.pw-toggle:hover { color: var(--primary); }
+
+@media (max-width: 768px) {
+  .profile-header-card { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .profile-header-actions { width: 100%; }
+  .profile-header-actions .btn { flex: 1; justify-content: center; }
+}
+
+/* ── Admin Dashboard ── */
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.admin-stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--border-radius);
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+.admin-stat-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+
+.admin-stat-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.admin-stat-value { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+.admin-stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 3px; font-weight: 500; }
+
+.admin-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.5rem;
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.admin-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+.admin-search-wrap .search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 13px;
+  pointer-events: none;
+}
+.admin-search-wrap .form-control { padding-left: 36px; }
+
+.user-avatar-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .admin-stats-grid { grid-template-columns: 1fr 1fr; }
+  .admin-overview-grid { grid-template-columns: 1fr; }
+  .admin-toolbar { flex-direction: column; align-items: stretch; }
+}

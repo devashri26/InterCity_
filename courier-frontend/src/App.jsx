@@ -13,6 +13,7 @@ import MyOrders from './pages/MyOrders';
 import Admin from './pages/Admin';
 import AgentDashboard from './pages/AgentDashboard';
 import AgentPostDelivery from './pages/AgentPostDelivery';
+import Profile from './pages/Profile';
 import { Component } from 'react';
 
 class ErrorBoundary extends Component {
@@ -64,6 +65,7 @@ export default function App() {
             <Route path="/orders" element={<PrivateRoute><MyOrders /></PrivateRoute>} />
             <Route path="/admin" element={<PrivateRoute roles={['ADMIN']}><Admin /></PrivateRoute>} />
             <Route path="/agent" element={<PrivateRoute roles={['DELIVERY_AGENT']}><AgentDashboard /></PrivateRoute>} />
+            <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
