@@ -16,10 +16,10 @@ FOR /F "usebackq tokens=1,2 delims==" %%A IN ("%MAVEN_PROJECTBASEDIR%.mvn\wrappe
 )
 
 @IF EXIST %WRAPPER_JAR% (
-    %JAVA_HOME%\bin\java -cp %WRAPPER_JAR% %WRAPPER_LAUNCHER% %MAVEN_CONFIG% %*
+    java -Dmaven.multiModuleProjectDirectory=%MAVEN_PROJECTBASEDIR% -cp %WRAPPER_JAR% %WRAPPER_LAUNCHER% %MAVEN_CONFIG% %*
 ) ELSE (
     echo Downloading Maven Wrapper...
-    %JAVA_HOME%\bin\java -Dmaven.multiModuleProjectDirectory="%MAVEN_PROJECTBASEDIR%" ^
+    java -Dmaven.multiModuleProjectDirectory="%MAVEN_PROJECTBASEDIR%" ^
       -Dmaven.wrapper.launcher.prepare=true ^
       -classpath "%MAVEN_PROJECTBASEDIR%.mvn\wrapper\maven-wrapper.jar" ^
       org.apache.maven.wrapper.MavenWrapperMain %*

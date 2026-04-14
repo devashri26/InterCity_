@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
+import { getWsUrl } from '../config/wsUrl';
 
 // Simulates a delivery agent moving along a route — for demo/testing
 // Admin can use this to simulate live tracking
@@ -23,7 +24,7 @@ export default function AgentSimulator({ trackingId }) {
       brokerURL: undefined,
       webSocketFactory: () => {
         // eslint-disable-next-line no-undef
-        return new SockJS('http://localhost:8080/ws');
+        return new SockJS(getWsUrl());
       },
       reconnectDelay: 3000,
     });

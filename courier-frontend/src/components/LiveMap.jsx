@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
+import { getWsUrl } from '../config/wsUrl';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -54,7 +55,8 @@ export default function LiveMap({ trackingId, destination }) {
     mapInstanceRef.current = map;
 
     // Fetch last known location via REST
-    fetch(`http://localhost:8080/api/location/${trackingId}`)
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+    fetch(`${apiUrl}/location/${trackingId}`)
       .then(r => r.json())
       .then(data => placeAgentMarker(data, map))
       .catch(() => {});
@@ -71,7 +73,7 @@ export default function LiveMap({ trackingId, destination }) {
       brokerURL: undefined,
       webSocketFactory: () => {
         // eslint-disable-next-line no-undef
-        return new SockJS('http://localhost:8080/ws');
+        return new SockJS(getWsUrl());
       },
       reconnectDelay: 3000,
       onConnect: () => {
