@@ -21,6 +21,7 @@ public class CourierService {
     @Autowired private TrackingRepository trackingRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private EmailService emailService;
+    @Autowired private WhatsAppService whatsAppService;
 
     public Courier createCourier(CourierRequest req, String senderEmail) {
         User sender = userRepository.findByEmail(senderEmail)
@@ -85,15 +86,15 @@ public class CourierService {
         Courier.CourierStatus nextStatus = Courier.CourierStatus.valueOf(status.toUpperCase());
         courier.setStatus(nextStatus);
 
-        // Generate OTP exactly when the parcel moves to OUT_FOR_DELIVERY.
-        // The customer tracking page will poll /api/courier/{trackingId}/otp.
-        // We avoid regenerating if an OTP already exists.
         String currentOtp = courier.getDeliveryOtp();
         boolean otpMissing = (currentOtp == null || currentOtp.trim().isEmpty());
         if (nextStatus == Courier.CourierStatus.OUT_FOR_DELIVERY && otpMissing) {
             String otp = String.valueOf((int) (Math.random() * 9000) + 1000);
             courier.setDeliveryOtp(otp);
             System.out.println("[updateStatus] Generated deliveryOtp for trackingId=" + trackingId + " otp=" + otp);
+            // Send OTP via WhatsApp to receiver
+            whatsAppService.sendOtpMessage(
+                courier.getReceiverPhone(), courier.getReceiverName(), trackingId, otp);
         }
 
         courierRepository.save(courier);
@@ -103,6 +104,13 @@ public class CourierService {
         history.setLocation(location);
         history.setStatus(courier.getStatus());
         trackingRepository.save(history);
+
+        // Send WhatsApp status update to sender and receiver
+        String senderPhone = courier.getSender() != null ? courier.getSender().getPhone() : null;
+        whatsAppService.sendStatusUpdate(
+            trackingId, courier.getReceiverName(),
+            senderPhone, courier.getReceiverPhone(),
+            status, location);
 
         return courier;
     }
@@ -127,6 +135,13 @@ public class CourierService {
         history.setLocation(courier.getPickupAddress());
         history.setStatus(Courier.CourierStatus.PICKED_UP);
         trackingRepository.save(history);
+
+        // Notify sender and receiver on pickup
+        String senderPhone = courier.getSender() != null ? courier.getSender().getPhone() : null;
+        whatsAppService.sendStatusUpdate(
+            trackingId, courier.getReceiverName(),
+            senderPhone, courier.getReceiverPhone(),
+            "PICKED_UP", courier.getPickupAddress());
 
         return courier;
     }
