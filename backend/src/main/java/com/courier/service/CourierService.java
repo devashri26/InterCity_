@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.courier.dto.CourierRequest;
+import com.courier.dto.FareCalculationRequest;
+import com.courier.dto.FareEstimateResponse;
 import com.courier.model.Courier;
 import com.courier.model.TrackingHistory;
 import com.courier.model.User;
@@ -36,11 +38,22 @@ public class CourierService {
         courier.setParcelType(req.getParcelType());
         courier.setWeight(req.getWeight());
         
-        // Calculate price based on weight and distance
+        // Calculate dynamic price based on weight, distance, speed, and surge
         Double distance = req.getDistance() != null ? req.getDistance() : 0.0;
         courier.setDistance(distance);
-        Double price = calculatePrice(req.getWeight(), distance);
-        courier.setPrice(price);
+        
+        FareCalculationRequest fareReq = new FareCalculationRequest(
+            req.getWeight(),
+            distance,
+            req.getParcelType(),
+            req.getDeliverySpeed(),
+            req.getIsFragile()
+        );
+        FareEstimateResponse fare = calculateDynamicFare(fareReq);
+        courier.setPrice(fare.getTotalPrice());
+        courier.setDeliverySpeed(fare.getDeliverySpeed());
+        courier.setSurgeMultiplier(fare.getSurgeMultiplier());
+        courier.setIsFragile(Boolean.TRUE.equals(req.getIsFragile()));
         
         courier.setTrackingId("TRK" + UUID.randomUUID().toString().substring(0, 7).toUpperCase());
         
@@ -188,6 +201,104 @@ public class CourierService {
         trackingRepository.save(history);
 
         return courier;
+    }
+
+    public Courier markDeliveryFailed(String trackingId, String reason, String location) {
+        Courier courier = getByTrackingId(trackingId);
+        int attempts = courier.getDeliveryAttempts() + 1;
+        courier.setDeliveryAttempts(attempts);
+        courier.setFailureReason(reason != null ? reason : "Receiver unavailable");
+
+        Courier.CourierStatus newStatus = (attempts >= 3)
+                ? Courier.CourierStatus.RETURNED_TO_ORIGIN
+                : Courier.CourierStatus.FAILED_ATTEMPT;
+        courier.setStatus(newStatus);
+        courierRepository.save(courier);
+
+        TrackingHistory history = new TrackingHistory();
+        history.setTrackingId(trackingId);
+        history.setLocation((location != null ? location : "Delivery point") + " - Failed: " + courier.getFailureReason() + " (Attempt " + attempts + "/3)");
+        history.setStatus(newStatus);
+        trackingRepository.save(history);
+
+        String senderPhone = courier.getSender() != null ? courier.getSender().getPhone() : null;
+        whatsAppService.sendStatusUpdate(
+                trackingId, courier.getReceiverName(),
+                senderPhone, courier.getReceiverPhone(),
+                newStatus.name(), "Delivery attempt " + attempts + " failed: " + courier.getFailureReason()
+        );
+
+        return courier;
+    }
+
+    public Courier rescheduleDelivery(String trackingId, String newSlot, String alternateAddress) {
+        Courier courier = getByTrackingId(trackingId);
+        courier.setStatus(Courier.CourierStatus.RESCHEDULED);
+        courier.setRescheduledSlot(newSlot != null ? newSlot : "Next business day");
+        if (alternateAddress != null && !alternateAddress.trim().isEmpty()) {
+            courier.setAlternateAddress(alternateAddress);
+        }
+        courierRepository.save(courier);
+
+        TrackingHistory history = new TrackingHistory();
+        history.setTrackingId(trackingId);
+        history.setLocation("Delivery Rescheduled: " + courier.getRescheduledSlot());
+        history.setStatus(Courier.CourierStatus.RESCHEDULED);
+        trackingRepository.save(history);
+
+        return courier;
+    }
+
+    public FareEstimateResponse calculateDynamicFare(FareCalculationRequest req) {
+        Double weight = req.getWeight() != null ? req.getWeight() : 0.0;
+        Double distance = req.getDistance() != null ? req.getDistance() : 0.0;
+        String speed = (req.getDeliverySpeed() != null && !req.getDeliverySpeed().trim().isEmpty())
+                ? req.getDeliverySpeed().toUpperCase() : "STANDARD";
+        boolean isFragile = Boolean.TRUE.equals(req.getIsFragile());
+
+        double basePrice = 20.0;
+        double weightCost = getWeightCost(weight);
+        double distanceCost = distance * 5.0;
+
+        // Subtotal before dynamic surge and urgency
+        double subtotal = basePrice + weightCost + distanceCost;
+
+        // Peak hour surge calculation (8am-11am or 5pm-9pm)
+        java.time.LocalTime now = java.time.LocalTime.now();
+        int hour = now.getHour();
+        boolean isPeak = (hour >= 8 && hour < 11) || (hour >= 17 && hour < 21);
+        double surgeMultiplier = isPeak ? 1.25 : 1.0;
+        String peakReason = isPeak ? "Peak rush hour surge (1.25x applied)" : "Normal standard traffic rates";
+
+        double surgedSubtotal = subtotal * surgeMultiplier;
+        double surgeAmount = Math.round((surgedSubtotal - subtotal) * 100.0) / 100.0;
+
+        // Urgency / Delivery speed multiplier
+        double urgencyCost = 0.0;
+        if ("EXPRESS".equals(speed)) {
+            urgencyCost = Math.max(30.0, subtotal * 0.40); // 40% express charge
+        } else if ("SAME_DAY".equals(speed)) {
+            urgencyCost = Math.max(20.0, subtotal * 0.20); // 20% same-day charge
+        }
+
+        // Fragile care packaging charge
+        double fragileCost = isFragile ? 25.0 : 0.0;
+
+        double total = Math.round(surgedSubtotal + urgencyCost + fragileCost);
+
+        FareEstimateResponse resp = new FareEstimateResponse();
+        resp.setBasePrice(basePrice);
+        resp.setWeightCost(weightCost);
+        resp.setDistanceCost(Math.round(distanceCost * 100.0) / 100.0);
+        resp.setSurgeMultiplier(surgeMultiplier);
+        resp.setSurgeAmount(surgeAmount);
+        resp.setUrgencyCost(Math.round(urgencyCost * 100.0) / 100.0);
+        resp.setFragileCost(fragileCost);
+        resp.setTotalPrice(total);
+        resp.setPeakHour(isPeak);
+        resp.setPeakReason(peakReason);
+        resp.setDeliverySpeed(speed);
+        return resp;
     }
 
     private double calculatePrice(Double weight, Double distance) {

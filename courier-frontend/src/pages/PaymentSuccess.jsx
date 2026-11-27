@@ -1,6 +1,16 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
-import { FaCheckCircle, FaArrowRight, FaDownload, FaHome } from 'react-icons/fa';
+import { 
+  CheckCircle2, 
+  ArrowRight, 
+  Download, 
+  Package, 
+  MapPin, 
+  Home, 
+  Navigation,
+  FileText,
+  Sparkles
+} from 'lucide-react';
 
 export default function PaymentSuccess() {
   const location = useLocation();
@@ -14,15 +24,14 @@ export default function PaymentSuccess() {
   if (!booking) {
     return (
       <DashboardLayout>
-        <div style={{ maxWidth: '550px', margin: '0 auto', padding: '3rem 2rem', textAlign: 'center' }}>
-          <div className="card">
-            <div style={{ fontSize: '3rem', marginBottom: '1rem', color: '#EF4444' }}>⚠️</div>
-            <h2 style={{ marginBottom: '1rem', color: 'var(--text-primary)' }}>Invalid Request</h2>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
-              No payment details found.
+        <div style={{ maxWidth: '520px', margin: '3rem auto', textAlign: 'center' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '3rem 2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+            <h2 style={{ fontSize: '1.4rem', color: 'var(--navy)', marginBottom: '0.5rem' }}>No Payment Session</h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
+              No active payment record found. Please check your order history.
             </p>
             <button className="btn btn-primary" onClick={() => navigate('/dashboard')}>
-              <FaHome /> Go to Dashboard
+              Go to Dashboard
             </button>
           </div>
         </div>
@@ -31,29 +40,34 @@ export default function PaymentSuccess() {
   }
 
   const handleDownloadReceipt = () => {
-    // Generate and download receipt
     const receiptContent = `
-INTER-CITY COURIER MANAGEMENT SYSTEM
-Payment Receipt
+========================================
+       INTERCITY EXPRESS LOGISTICS
+          OFFICIAL PAYMENT RECEIPT
+========================================
 
-Booking Details:
-- Tracking ID: ${booking.trackingId}
-- Receiver: ${booking.receiverName}
-- Phone: ${booking.receiverPhone}
-- Pickup: ${booking.pickupAddress}
-- Destination: ${booking.destination}
-- Weight: ${booking.weight} kg
-- Parcel Type: ${booking.parcelType}
+Shipment Details:
+----------------------------------------
+- Tracking ID:   ${booking.trackingId}
+- Receiver:      ${booking.receiverName}
+- Phone:         ${booking.receiverPhone || 'N/A'}
+- Pickup:        ${booking.pickupAddress}
+- Destination:   ${booking.destination}
+- Weight:        ${booking.weight} kg
+- Category:      ${booking.parcelType}
+- Speed Tier:    ${booking.deliverySpeed || 'STANDARD'}
 
-Payment Details:
-- Amount: ₹${amount}
-- Payment Method: ${paymentMethod || 'Online Payment'}
-${paymentId ? `- Payment ID: ${paymentId}` : ''}
-- Date: ${new Date().toLocaleString()}
+Payment Record:
+----------------------------------------
+- Total Paid:    ₹${amount}
+- Payment Mode:  ${paymentMethod || 'Online'}
+- Transaction:   ${paymentId || 'VERIFIED'}
+- Date & Time:   ${new Date().toLocaleString('en-IN')}
+- Status:        PAID & CONFIRMED [SUCCESS]
 
-Status: PAID ✓
-
-Thank you for using Inter-City Courier!
+Thank you for shipping with Intercity!
+For live tracking, visit: http://localhost:5173/track?id=${booking.trackingId}
+========================================
     `;
 
     const element = document.createElement('a');
@@ -67,166 +81,124 @@ Thank you for using Inter-City Courier!
 
   return (
     <DashboardLayout>
-      <div style={{ maxWidth: '600px', margin: '0 auto', padding: '2rem' }}>
+      <div style={{ maxWidth: '620px', margin: '1.5rem auto', padding: '1rem' }}>
+        
+        {/* CELEBRATION HEADER */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{ fontSize: '5rem', marginBottom: '1rem', color: 'var(--secondary)' }}>
-            <FaCheckCircle />
+          <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#DCFCE7', color: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem', boxShadow: '0 8px 24px rgba(22, 163, 74, 0.15)' }}>
+            <CheckCircle2 size={46} />
           </div>
-          <h1 style={{ fontSize: '2rem', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+          <h1 style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--navy)', marginBottom: '0.4rem' }}>
             Payment Successful!
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>
-            Your courier booking has been confirmed
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
+            Your dispatch order is locked and our dispatch engine is assigning the nearest delivery partner.
           </p>
         </div>
 
-        {/* Booking Confirmation Card */}
-        <div className="card" style={{ marginBottom: '1.5rem' }}>
-          <h3 style={{ marginBottom: '1.5rem', color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600' }}>
-            Booking Confirmation
-          </h3>
-
-          <div style={{ display: 'grid', gap: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Tracking ID:</span>
-              <span style={{ fontWeight: '700', color: 'var(--primary)', fontFamily: 'monospace', fontSize: '16px' }}>
+        {/* RECEIPT SUMMARY CARD */}
+        <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-md)', marginBottom: '1.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F1F5F9', paddingBottom: '1.25rem', marginBottom: '1.25rem' }}>
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Tracking ID</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: '800', fontFamily: 'monospace', color: 'var(--primary)', marginTop: '2px' }}>
                 {booking.trackingId}
-              </span>
+              </div>
             </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Receiver:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                {booking.receiverName}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Phone:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                {booking.receiverPhone}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Pickup Address:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)', textAlign: 'right', maxWidth: '50%' }}>
-                {booking.pickupAddress}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Destination:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)', textAlign: 'right', maxWidth: '50%' }}>
-                {booking.destination}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Weight:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                {booking.weight} kg
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Parcel Type:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                {booking.parcelType}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '1rem' }}>
-              <span style={{ color: 'var(--text-secondary)', fontWeight: '600' }}>Total Amount Paid:</span>
-              <span style={{ fontSize: '20px', fontWeight: '700', color: 'var(--secondary)' }}>
-                ₹{amount}
-              </span>
-            </div>
+            <span style={{ fontSize: '0.8rem', padding: '4px 12px', borderRadius: '20px', background: '#DCFCE7', color: '#166534', fontWeight: '700' }}>
+              Paid Confirmed
+            </span>
           </div>
-        </div>
 
-        {/* Payment Details Card */}
-        <div className="card" style={{ marginBottom: '1.5rem', background: 'rgba(124, 58, 237, 0.05)', border: '1px solid rgba(124, 58, 237, 0.2)' }}>
-          <h3 style={{ marginBottom: '1rem', color: 'var(--text-primary)', fontSize: '14px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Payment Details
-          </h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <span style={{ color: '#64748B' }}>Recipient</span>
+              <strong style={{ color: 'var(--navy)' }}>{booking.receiverName}</strong>
+            </div>
 
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Payment Method:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                {paymentMethod === 'COD' ? 'Cash on Delivery' : 'Online Payment'}
-              </span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <span style={{ color: '#64748B' }}>Destination</span>
+              <span style={{ color: 'var(--navy)', fontWeight: '500', maxWidth: '240px', textAlign: 'right' }}>{booking.destination}</span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <span style={{ color: '#64748B' }}>Payment Method</span>
+              <span style={{ color: 'var(--navy)', fontWeight: '600' }}>{paymentMethod || 'Online Payment'}</span>
             </div>
 
             {paymentId && (
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Payment ID:</span>
-                <span style={{ fontWeight: '600', color: 'var(--primary)', fontFamily: 'monospace', fontSize: '12px' }}>
-                  {paymentId}
-                </span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <span style={{ color: '#64748B' }}>Transaction ID</span>
+                <span style={{ fontFamily: 'monospace', color: '#64748B', fontSize: '0.8rem' }}>{paymentId}</span>
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Date & Time:</span>
-              <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                {new Date().toLocaleString()}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Status:</span>
-              <span style={{ fontWeight: '600', color: 'var(--secondary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <FaCheckCircle /> Paid
-              </span>
+            <div style={{ borderTop: '1px dashed #E2E8F0', paddingTop: '1rem', marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--navy)' }}>Total Paid</span>
+              <span style={{ fontSize: '1.85rem', fontWeight: '800', color: 'var(--navy)' }}>₹{amount}</span>
             </div>
           </div>
         </div>
 
-        {/* Info Box */}
-        <div style={{ 
-          background: 'rgba(59, 130, 246, 0.08)', 
-          border: '1px solid rgba(59, 130, 246, 0.2)',
-          borderRadius: '10px',
-          padding: '1rem',
-          marginBottom: '1.5rem'
-        }}>
-          <div style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.6' }}>
-            <strong style={{ color: 'var(--text-primary)' }}>What's Next?</strong>
-            <ul style={{ marginTop: '0.5rem', marginLeft: '1.5rem' }}>
-              <li>Your parcel will be picked up within 24 hours</li>
-              <li>You'll receive SMS updates on your phone</li>
-              <li>Track your parcel anytime using the tracking ID</li>
-              <li>Estimated delivery: 3-5 business days</li>
-            </ul>
+        {/* ACTIONS */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <Link
+            to={`/track?id=${booking.trackingId}`}
+            className="btn btn-primary"
+            style={{
+              padding: '0.9rem',
+              borderRadius: '12px',
+              fontWeight: '700',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              textDecoration: 'none'
+            }}
+          >
+            <Navigation size={18} />
+            Track This Shipment Live
+            <ArrowRight size={18} />
+          </Link>
+
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <button
+              onClick={handleDownloadReceipt}
+              className="btn btn-secondary"
+              style={{
+                flex: 1,
+                padding: '0.8rem',
+                borderRadius: '12px',
+                fontWeight: '600',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.5rem'
+              }}
+            >
+              <Download size={16} /> Download Receipt
+            </button>
+
+            <Link
+              to="/dashboard"
+              className="btn btn-ghost"
+              style={{
+                flex: 1,
+                padding: '0.8rem',
+                borderRadius: '12px',
+                fontWeight: '600',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.5rem',
+                textDecoration: 'none'
+              }}
+            >
+              <Home size={16} /> Back to Dashboard
+            </Link>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-          <button 
-            className="btn btn-secondary btn-lg"
-            style={{ flex: 1, minWidth: '200px' }}
-            onClick={handleDownloadReceipt}
-          >
-            <FaDownload /> Download Receipt
-          </button>
-          <button 
-            className="btn btn-primary btn-lg"
-            style={{ flex: 1, minWidth: '200px' }}
-            onClick={() => navigate(`/track?id=${booking.trackingId}`)}
-          >
-            <FaArrowRight /> Track Parcel
-          </button>
-          <button 
-            className="btn btn-secondary btn-lg"
-            style={{ flex: 1, minWidth: '200px' }}
-            onClick={() => navigate('/dashboard')}
-          >
-            <FaHome /> Go to Dashboard
-          </button>
-        </div>
       </div>
     </DashboardLayout>
   );

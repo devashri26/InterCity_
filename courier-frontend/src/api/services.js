@@ -9,6 +9,9 @@ export const authAPI = {
 
 export const courierAPI = {
   create: (data) => api.post('/courier', data),
+  calculateFare: (data) => api.post('/courier/calculate-fare', data),
+  reschedule: (trackingId, rescheduledSlot, alternateAddress) =>
+    api.post('/courier/reschedule', { trackingId, rescheduledSlot, alternateAddress }),
   getAll: () => api.get('/courier'),
   getMy: () => api.get('/courier/my'),
   getByTracking: (id) => api.get(`/courier/${id}`),
@@ -21,6 +24,11 @@ export const trackingAPI = {
   track: (trackingId) => api.get(`/tracking/${trackingId}`),
 };
 
+export const aiAPI = {
+  predictEta: (trackingId) => api.get(`/ai/predict-eta/${trackingId}`),
+  chat: (trackingId, message) => api.post('/ai/chat', { trackingId, message }),
+};
+
 export const deliveryAPI = {
   getAvailable: () => api.get('/delivery/available'),
   accept: (trackingId) => api.post(`/delivery/accept/${trackingId}`),
@@ -30,6 +38,8 @@ export const deliveryAPI = {
   generateOtp: (trackingId) => api.post(`/delivery/otp/${trackingId}`),
   confirmDelivery: (trackingId, otp) =>
     api.post(`/delivery/confirm/${trackingId}`, { otp }),
+  failAttempt: (trackingId, reason, location) =>
+    api.post('/delivery/fail-attempt', { trackingId, reason, location }),
 };
 
 export const chatAPI = {
@@ -54,6 +64,8 @@ export const adminAPI = {
   getCouriers: () => api.get('/admin/couriers'),
   updateCourierStatus: (trackingId, status, location) => api.put(`/admin/couriers/${trackingId}/status`, { status, location }),
   assignAgent: (trackingId, agentId) => api.put(`/admin/couriers/${trackingId}/assign`, { agentId }),
+  getSmartRecommendations: (trackingId) => api.get(`/admin/couriers/${trackingId}/smart-recommendations`),
+  smartAutoAssign: (trackingId) => api.post(`/admin/couriers/${trackingId}/smart-auto-assign`),
   deleteCourier: (trackingId) => api.delete(`/admin/couriers/${trackingId}`),
   getTrackingHistory: (trackingId) => api.get(`/admin/couriers/${trackingId}/history`),
 };

@@ -31,6 +31,7 @@ public class AdminController {
     @Autowired private ChatRepository chatRepository;
     @Autowired private DeliveryAgentRepository deliveryAgentRepository;
     @Autowired private CourierService courierService;
+    @Autowired private com.courier.service.SmartDispatchService smartDispatchService;
     @Autowired private PasswordEncoder passwordEncoder;
 
     // ── DASHBOARD STATS ──────────────────────────────────────────────────────
@@ -176,6 +177,24 @@ public class AdminController {
             courier.setAssignedAgent(agent);
             courierRepository.save(courier);
             return ResponseEntity.ok(Map.of("message", "Agent assigned successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/couriers/{trackingId}/smart-recommendations")
+    public ResponseEntity<?> getSmartRecommendations(@PathVariable String trackingId) {
+        try {
+            return ResponseEntity.ok(smartDispatchService.getRecommendations(trackingId));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/couriers/{trackingId}/smart-auto-assign")
+    public ResponseEntity<?> smartAutoAssign(@PathVariable String trackingId) {
+        try {
+            return ResponseEntity.ok(smartDispatchService.autoAssign(trackingId));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }

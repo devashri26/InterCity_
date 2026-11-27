@@ -32,6 +32,17 @@ public class Courier {
     private Double distance;
     private Double price;
 
+    // Dynamic pricing fields
+    private String deliverySpeed = "STANDARD";
+    private Double surgeMultiplier = 1.0;
+    private Boolean isFragile = false;
+
+    // Delivery failure and rescheduling fields
+    private Integer deliveryAttempts = 0;
+    private String failureReason;
+    private String rescheduledSlot;
+    private String alternateAddress;
+
     @Enumerated(EnumType.STRING)
     private CourierStatus status = CourierStatus.BOOKED;
 
@@ -45,7 +56,7 @@ public class Courier {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    public enum CourierStatus { BOOKED, PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED }
+    public enum CourierStatus { BOOKED, PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, FAILED_ATTEMPT, RESCHEDULED, RETURNED_TO_ORIGIN }
 
     public Long getCourierId() { return courierId; }
     public void setCourierId(Long courierId) { this.courierId = courierId; }
@@ -94,4 +105,23 @@ public class Courier {
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
     public Date getPaymentDate() { return paymentDate; }
     public void setPaymentDate(Date paymentDate) { this.paymentDate = paymentDate; }
+
+    public String getDeliverySpeed() { return deliverySpeed; }
+    public void setDeliverySpeed(String deliverySpeed) { this.deliverySpeed = deliverySpeed; }
+    public Double getSurgeMultiplier() { return surgeMultiplier; }
+    public void setSurgeMultiplier(Double surgeMultiplier) { this.surgeMultiplier = surgeMultiplier; }
+    public Boolean getIsFragile() { return isFragile; }
+    public void setIsFragile(Boolean isFragile) { this.isFragile = isFragile; }
+
+    public Integer getDeliveryAttempts() { return deliveryAttempts != null ? deliveryAttempts : 0; }
+    public void setDeliveryAttempts(Integer deliveryAttempts) { this.deliveryAttempts = deliveryAttempts; }
+
+    public String getFailureReason() { return failureReason; }
+    public void setFailureReason(String failureReason) { this.failureReason = failureReason; }
+
+    public String getRescheduledSlot() { return rescheduledSlot; }
+    public void setRescheduledSlot(String rescheduledSlot) { this.rescheduledSlot = rescheduledSlot; }
+
+    public String getAlternateAddress() { return alternateAddress; }
+    public void setAlternateAddress(String alternateAddress) { this.alternateAddress = alternateAddress; }
 }

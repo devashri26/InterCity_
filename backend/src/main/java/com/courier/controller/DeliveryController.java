@@ -63,4 +63,11 @@ public class DeliveryController {
             @RequestBody Map<String, String> body) {
         return ResponseEntity.ok(courierService.confirmDelivery(trackingId, body.get("otp")));
     }
+
+    // Mark delivery attempt as failed
+    @PostMapping("/fail-attempt")
+    public ResponseEntity<Courier> failAttempt(@RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(courierService.markDeliveryFailed(
+                body.get("trackingId"), body.get("reason"), body.get("location")));
+    }
 }

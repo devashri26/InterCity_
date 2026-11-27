@@ -13,4 +13,5 @@ public interface CourierRepository extends JpaRepository<Courier, Long> {
     List<Courier> findBySender(User sender);
     List<Courier> findByStatus(Courier.CourierStatus status);
     List<Courier> findByAssignedAgent(User agent);
+    long countByAssignedAgentAndStatusNot(User agent, Courier.CourierStatus status);
 }

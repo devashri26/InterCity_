@@ -1,15 +1,34 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import DashboardLayout from '../components/DashboardLayout';
-import {
-  FaUser, FaEnvelope, FaPhone, FaMapMarkerAlt, FaCalendarAlt,
-  FaVenusMars, FaCamera, FaEdit, FaSave, FaTimes, FaTruck,
-  FaIdCard, FaShieldAlt, FaCheckCircle, FaMotorcycle, FaCar,
-  FaBicycle, FaLock, FaEye, FaEyeSlash
-} from 'react-icons/fa';
+import { 
+  User, 
+  Mail, 
+  Phone, 
+  MapPin, 
+  Calendar, 
+  Camera, 
+  Edit3, 
+  Save, 
+  X, 
+  Truck, 
+  ShieldCheck, 
+  CheckCircle2, 
+  Bike, 
+  Car, 
+  Lock, 
+  Eye, 
+  EyeOff, 
+  AlertCircle,
+  FileText
+} from 'lucide-react';
 import api from '../api/axios';
 
-const VEHICLE_ICONS = { Bike: <FaMotorcycle />, Car: <FaCar />, Bicycle: <FaBicycle />, Van: <FaTruck /> };
+const VEHICLE_ICONS = { 
+  Bike: <Bike size={18} />, 
+  Car: <Car size={18} />, 
+  Van: <Truck size={18} /> 
+};
 
 export default function Profile() {
   const { user, login } = useAuth();
@@ -55,7 +74,6 @@ export default function Profile() {
       setForm(res.data.profile);
       setEditing(false);
       setMsg({ type: 'success', text: 'Profile updated successfully.' });
-      // update name in auth context if changed
       if (res.data.profile.name !== user.name) {
         login({ ...user, name: res.data.profile.name, token: localStorage.getItem('token') });
       }
@@ -91,226 +109,393 @@ export default function Profile() {
     }
   };
 
-  if (loading) return <DashboardLayout><div className="spinner" /></DashboardLayout>;
+  if (loading) return <DashboardLayout><div className="spinner" style={{ margin: '4rem auto' }} /></DashboardLayout>;
 
   const isAgent = profile?.role === 'DELIVERY_AGENT';
   const avatarSrc = form.profilePicture || null;
   const initials = (profile?.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
   const tabs = [
-    { id: 'personal', label: 'Personal Info', icon: <FaUser /> },
-    { id: 'address', label: 'Address', icon: <FaMapMarkerAlt /> },
-    ...(isAgent ? [{ id: 'agent', label: 'Agent Details', icon: <FaTruck /> }] : []),
-    { id: 'security', label: 'Security', icon: <FaShieldAlt /> },
+    { id: 'personal', label: 'Personal Information', icon: <User size={16} /> },
+    { id: 'address', label: 'Address & Location', icon: <MapPin size={16} /> },
+    ...(isAgent ? [{ id: 'agent', label: 'Fleet & Vehicle Details', icon: <Truck size={16} /> }] : []),
+    { id: 'security', label: 'Security & Password', icon: <ShieldCheck size={16} /> },
   ];
 
   return (
     <DashboardLayout>
-      <div className="profile-page">
-        {/* Header Card */}
-        <div className="profile-header-card">
-          <div className="profile-avatar-wrap">
-            <div className="profile-avatar">
-              {avatarSrc
-                ? <img src={avatarSrc} alt="avatar" />
-                : <span className="avatar-initials">{initials}</span>}
-            </div>
-            {editing && (
-              <>
-                <button className="avatar-edit-btn" onClick={() => fileRef.current.click()} title="Change photo">
-                  <FaCamera />
-                </button>
-                <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleAvatarChange} />
-              </>
-            )}
-          </div>
-          <div className="profile-header-info">
-            <h1>{profile?.name}</h1>
-            <p className="profile-email"><FaEnvelope /> {profile?.email}</p>
-            <span className={`role-badge role-${profile?.role?.toLowerCase()}`}>
-              {profile?.role === 'DELIVERY_AGENT' ? 'Delivery Agent' : profile?.role === 'ADMIN' ? 'Admin' : 'Customer'}
-            </span>
-            {profile?.createdAt && (
-              <p className="member-since">Member since {new Date(profile.createdAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</p>
-            )}
-          </div>
-          <div className="profile-header-actions">
-            {!editing
-              ? <button className="btn btn-primary btn-sm" onClick={() => setEditing(true)}><FaEdit /> Edit Profile</button>
-              : <>
-                  <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>
-                    <FaSave /> {saving ? 'Saving…' : 'Save Changes'}
+      <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+        
+        {/* HEADER PROFILE HERO CARD */}
+        <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.5rem' }}>
+          
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+            {/* Avatar */}
+            <div style={{ position: 'relative' }}>
+              <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'var(--primary-subtle)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.85rem', fontWeight: '800', border: '3px solid #FFFFFF', boxShadow: '0 4px 12px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+                {avatarSrc ? <img src={avatarSrc} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initials}
+              </div>
+              {editing && (
+                <>
+                  <button 
+                    onClick={() => fileRef.current.click()} 
+                    title="Change Avatar"
+                    style={{ position: 'absolute', bottom: 0, right: 0, width: 28, height: 28, borderRadius: '50%', background: 'var(--navy)', color: '#FFFFFF', border: '2px solid #FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                  >
+                    <Camera size={14} />
                   </button>
-                  <button className="btn btn-secondary btn-sm" onClick={handleCancel}><FaTimes /> Cancel</button>
+                  <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleAvatarChange} />
                 </>
-            }
-          </div>
-        </div>
-
-        {msg && (
-          <div className={`alert ${msg.type === 'success' ? 'alert-success' : 'alert-danger'}`}>
-            {msg.type === 'success' && <FaCheckCircle />} {msg.text}
-          </div>
-        )}
-
-        {/* Tabs */}
-        <div className="tab-bar" style={{ marginBottom: '1.5rem' }}>
-          {tabs.map(t => (
-            <button key={t.id} className={`tab-btn ${activeTab === t.id ? 'active' : ''}`} onClick={() => setActiveTab(t.id)}>
-              {t.icon} {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Personal Info Tab */}
-        {activeTab === 'personal' && (
-          <div className="profile-section card">
-            <h3 className="section-heading"><FaUser /> Personal Information</h3>
-            <div className="form-row">
-              <Field label="Full Name" name="name" value={form.name || ''} editing={editing} onChange={handleChange} icon={<FaUser />} />
-              <Field label="Email Address" name="email" value={form.email || ''} editing={false} onChange={handleChange} icon={<FaEnvelope />} hint="Email cannot be changed" />
+              )}
             </div>
-            <div className="form-row">
-              <Field label="Phone Number" name="phone" value={form.phone || ''} editing={editing} onChange={handleChange} icon={<FaPhone />} placeholder="+91 XXXXX XXXXX" />
-              <Field label="Alternate Phone" name="alternatePhone" value={form.alternatePhone || ''} editing={editing} onChange={handleChange} icon={<FaPhone />} placeholder="Optional" />
-            </div>
-            <div className="form-row">
-              <div className="form-group">
-                <label><FaVenusMars /> Gender</label>
-                {editing
-                  ? <select name="gender" className="form-control" value={form.gender || ''} onChange={handleChange}>
-                      <option value="">Select gender</option>
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Other">Other</option>
-                      <option value="Prefer not to say">Prefer not to say</option>
-                    </select>
-                  : <div className="field-display">{form.gender || <span className="text-muted">Not set</span>}</div>
-                }
+
+            {/* Profile Info */}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <h1 style={{ fontSize: '1.6rem', fontWeight: '800', color: 'var(--navy)', margin: 0 }}>
+                  {profile?.name}
+                </h1>
+                <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '12px', background: 'var(--primary-subtle)', color: 'var(--primary)', fontWeight: '700' }}>
+                  {profile?.role === 'DELIVERY_AGENT' ? 'Fleet Agent' : profile?.role === 'ADMIN' ? 'Platform Admin' : 'Customer'}
+                </span>
               </div>
-              <Field label="Date of Birth" name="dateOfBirth" type="date" value={form.dateOfBirth || ''} editing={editing} onChange={handleChange} icon={<FaCalendarAlt />} />
+              <p style={{ color: '#64748B', fontSize: '0.875rem', margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <Mail size={14} /> {profile?.email}
+              </p>
             </div>
           </div>
-        )}
 
-        {/* Address Tab */}
-        {activeTab === 'address' && (
-          <div className="profile-section card">
-            <h3 className="section-heading"><FaMapMarkerAlt /> Address Details</h3>
-            <div className="form-group">
-              <label><FaMapMarkerAlt /> Street Address</label>
-              {editing
-                ? <textarea name="address" className="form-control" rows={3} value={form.address || ''} onChange={handleChange} placeholder="House/Flat No., Street, Area" />
-                : <div className="field-display">{form.address || <span className="text-muted">Not set</span>}</div>
-              }
-            </div>
-            <div className="form-row">
-              <Field label="City" name="city" value={form.city || ''} editing={editing} onChange={handleChange} placeholder="e.g. Mumbai" />
-              <Field label="State" name="state" value={form.state || ''} editing={editing} onChange={handleChange} placeholder="e.g. Maharashtra" />
-            </div>
-            <div className="form-row">
-              <Field label="PIN Code" name="pincode" value={form.pincode || ''} editing={editing} onChange={handleChange} placeholder="6-digit PIN" />
-              <div className="form-group">
-                <label>Country</label>
-                <div className="field-display">India 🇮🇳</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Agent Details Tab */}
-        {activeTab === 'agent' && isAgent && (
-          <div className="profile-section card">
-            <h3 className="section-heading"><FaTruck /> Agent Details</h3>
-            <div className="form-row">
-              <div className="form-group">
-                <label><FaTruck /> Vehicle Type</label>
-                {editing
-                  ? <select name="vehicleType" className="form-control" value={form.vehicleType || ''} onChange={handleChange}>
-                      <option value="">Select vehicle</option>
-                      <option value="Bike">Bike</option>
-                      <option value="Car">Car</option>
-                      <option value="Bicycle">Bicycle</option>
-                      <option value="Van">Van</option>
-                    </select>
-                  : <div className="field-display vehicle-display">
-                      {form.vehicleType ? <>{VEHICLE_ICONS[form.vehicleType] || <FaTruck />} {form.vehicleType}</> : <span className="text-muted">Not set</span>}
-                    </div>
-                }
-              </div>
-              <Field label="Vehicle Number" name="vehicleNumber" value={form.vehicleNumber || ''} editing={editing} onChange={handleChange} icon={<FaIdCard />} placeholder="e.g. MH12AB1234" />
-            </div>
-            <div className="form-row">
-              <Field label="License Number" name="licenseNumber" value={form.licenseNumber || ''} editing={editing} onChange={handleChange} icon={<FaIdCard />} placeholder="Driving license number" />
-              <Field label="Service Zone" name="agentZone" value={form.agentZone || ''} editing={editing} onChange={handleChange} icon={<FaMapMarkerAlt />} placeholder="e.g. Mumbai North" />
-            </div>
-            <div className="agent-status-card">
-              <div className="agent-status-dot active" />
-              <div>
-                <p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 14 }}>Agent Status</p>
-                <p style={{ color: 'var(--secondary)', fontSize: 13 }}>Active &amp; Available for deliveries</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Security Tab */}
-        {activeTab === 'security' && (
-          <div className="profile-section card">
-            <h3 className="section-heading"><FaShieldAlt /> Security Settings</h3>
-            <p style={{ marginBottom: '1.5rem', color: 'var(--text-secondary)', fontSize: 14 }}>
-              Keep your account secure by using a strong, unique password.
-            </p>
-            {pwMsg && (
-              <div className={`alert ${pwMsg.type === 'success' ? 'alert-success' : 'alert-danger'}`}>
-                {pwMsg.type === 'success' && <FaCheckCircle />} {pwMsg.text}
+          {/* Edit Button */}
+          <div>
+            {!editing ? (
+              <button 
+                onClick={() => setEditing(true)} 
+                className="btn btn-secondary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderRadius: '10px', padding: '0.65rem 1.25rem', fontWeight: '600' }}
+              >
+                <Edit3 size={16} /> Edit Profile
+              </button>
+            ) : (
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button 
+                  onClick={handleSave} 
+                  disabled={saving} 
+                  className="btn btn-primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderRadius: '10px', padding: '0.65rem 1.25rem', fontWeight: '600' }}
+                >
+                  <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+                <button 
+                  onClick={handleCancel} 
+                  className="btn btn-ghost"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderRadius: '10px', padding: '0.65rem 1rem' }}
+                >
+                  <X size={16} /> Cancel
+                </button>
               </div>
             )}
-            <form onSubmit={handlePwChange}>
-              <PwField label="Current Password" field="current" value={pwForm.current} show={showPw.current}
-                onChange={v => setPwForm(f => ({ ...f, current: v }))}
-                onToggle={() => setShowPw(s => ({ ...s, current: !s.current }))} />
-              <PwField label="New Password" field="newPw" value={pwForm.newPw} show={showPw.newPw}
-                onChange={v => setPwForm(f => ({ ...f, newPw: v }))}
-                onToggle={() => setShowPw(s => ({ ...s, newPw: !s.newPw }))} />
-              <PwField label="Confirm New Password" field="confirm" value={pwForm.confirm} show={showPw.confirm}
-                onChange={v => setPwForm(f => ({ ...f, confirm: v }))}
-                onToggle={() => setShowPw(s => ({ ...s, confirm: !s.confirm }))} />
-              <button type="submit" className="btn btn-primary" disabled={pwSaving} style={{ marginTop: '0.5rem' }}>
-                <FaLock /> {pwSaving ? 'Changing…' : 'Change Password'}
+          </div>
+
+        </div>
+
+        {/* FEEDBACK ALERT */}
+        {msg && (
+          <div style={{ padding: '0.85rem 1.25rem', borderRadius: '12px', background: msg.type === 'success' ? '#DCFCE7' : '#FEE2E2', border: `1px solid ${msg.type === 'success' ? '#86EFAC' : '#FCA5A5'}`, color: msg.type === 'success' ? '#166534' : '#B91C1C', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.75rem' }}>
+            {msg.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+            <span>{msg.text}</span>
+          </div>
+        )}
+
+        {/* TABS SELECTOR */}
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+          {tabs.map(t => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                style={{
+                  padding: '0.65rem 1.2rem',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: active ? 'var(--navy)' : '#FFFFFF',
+                  color: active ? '#FFFFFF' : '#64748B',
+                  fontWeight: '700',
+                  fontSize: '0.875rem',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  boxShadow: 'var(--shadow-sm)',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                {t.icon}
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* TAB 1: PERSONAL INFO */}
+        {activeTab === 'personal' && (
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1.5rem' }}>Personal Details</h3>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Full Name</label>
+                {editing ? (
+                  <input name="name" className="form-control" value={form.name || ''} onChange={handleChange} />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.name || 'Not set'}</div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Email Address (Account ID)</label>
+                <div style={{ padding: '0.75rem', background: '#F1F5F9', borderRadius: '10px', fontSize: '0.925rem', color: '#64748B' }}>{form.email || '—'}</div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Primary Phone</label>
+                {editing ? (
+                  <input name="phone" className="form-control" value={form.phone || ''} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.phone || 'Not set'}</div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Alternate Phone</label>
+                {editing ? (
+                  <input name="alternatePhone" className="form-control" value={form.alternatePhone || ''} onChange={handleChange} placeholder="Optional" />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.alternatePhone || 'Not set'}</div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Gender</label>
+                {editing ? (
+                  <select name="gender" className="form-control" value={form.gender || ''} onChange={handleChange}>
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.gender || 'Not specified'}</div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Date of Birth</label>
+                {editing ? (
+                  <input type="date" name="dateOfBirth" className="form-control" value={form.dateOfBirth || ''} onChange={handleChange} />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.dateOfBirth || 'Not specified'}</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: ADDRESS */}
+        {activeTab === 'address' && (
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1.5rem' }}>Saved Addresses</h3>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Street Address / Landmark</label>
+                {editing ? (
+                  <textarea name="address" rows={3} className="form-control" value={form.address || ''} onChange={handleChange} placeholder="House / Flat No., Society, Road..." />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.address || 'No street address saved'}</div>
+                )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>City</label>
+                  {editing ? (
+                    <input name="city" className="form-control" value={form.city || ''} onChange={handleChange} placeholder="e.g. Pune" />
+                  ) : (
+                    <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.city || 'Not set'}</div>
+                  )}
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>State</label>
+                  {editing ? (
+                    <input name="state" className="form-control" value={form.state || ''} onChange={handleChange} placeholder="e.g. Maharashtra" />
+                  ) : (
+                    <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.state || 'Not set'}</div>
+                  )}
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Pincode</label>
+                  {editing ? (
+                    <input name="pincode" className="form-control" value={form.pincode || ''} onChange={handleChange} placeholder="6-digit PIN" />
+                  ) : (
+                    <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.pincode || 'Not set'}</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: AGENT FLEET DETAILS */}
+        {activeTab === 'agent' && isAgent && (
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1.5rem' }}>Fleet & Vehicle Specifications</h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Vehicle Type</label>
+                {editing ? (
+                  <select name="vehicleType" className="form-control" value={form.vehicleType || ''} onChange={handleChange}>
+                    <option value="Bike">Bike / Two-Wheeler</option>
+                    <option value="Car">Car</option>
+                    <option value="Van">Van / Truck</option>
+                  </select>
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.vehicleType || 'Not specified'}</div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Vehicle Registration Number</label>
+                {editing ? (
+                  <input name="vehicleNumber" className="form-control" value={form.vehicleNumber || ''} onChange={handleChange} placeholder="MH12AB1234" />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.vehicleNumber || 'Not specified'}</div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Driver License Number</label>
+                {editing ? (
+                  <input name="licenseNumber" className="form-control" value={form.licenseNumber || ''} onChange={handleChange} placeholder="DL-XXXXX" />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.licenseNumber || 'Not specified'}</div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Designated Service Hub</label>
+                {editing ? (
+                  <input name="agentZone" className="form-control" value={form.agentZone || ''} onChange={handleChange} placeholder="e.g. Pune City Core" />
+                ) : (
+                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.agentZone || 'General intra-city'}</div>
+                )}
+              </div>
+            </div>
+
+            <div style={{ padding: '1rem 1.25rem', background: '#DCFCE7', borderRadius: '12px', border: '1px solid #86EFAC', display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#166534' }}>
+              <CheckCircle2 size={20} />
+              <div>
+                <div style={{ fontWeight: '700', fontSize: '0.925rem' }}>Active Fleet Status</div>
+                <div style={{ fontSize: '0.8rem' }}>Ready to accept dispatched delivery assignments in your zone.</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: SECURITY */}
+        {activeTab === 'security' && (
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '0.5rem' }}>Change Account Password</h3>
+            <p style={{ color: '#64748B', fontSize: '0.875rem', marginBottom: '1.75rem' }}>Ensure your account uses a secure password with at least 6 characters.</p>
+
+            {pwMsg && (
+              <div style={{ padding: '0.75rem 1rem', borderRadius: '10px', background: pwMsg.type === 'success' ? '#DCFCE7' : '#FEE2E2', border: `1px solid ${pwMsg.type === 'success' ? '#86EFAC' : '#FCA5A5'}`, color: pwMsg.type === 'success' ? '#166534' : '#B91C1C', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                {pwMsg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+                <span>{pwMsg.text}</span>
+              </div>
+            )}
+
+            <form onSubmit={handlePwChange} style={{ maxWidth: '440px', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Current Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPw.current ? 'text' : 'password'}
+                    required
+                    value={pwForm.current}
+                    onChange={e => setPwForm({ ...pwForm, current: e.target.value })}
+                    className="form-control"
+                    style={{ paddingRight: '2.5rem' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw({ ...showPw, current: !showPw.current })}
+                    style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}
+                  >
+                    {showPw.current ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>New Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPw.newPw ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={pwForm.newPw}
+                    onChange={e => setPwForm({ ...pwForm, newPw: e.target.value })}
+                    className="form-control"
+                    style={{ paddingRight: '2.5rem' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw({ ...showPw, newPw: !showPw.newPw })}
+                    style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}
+                  >
+                    {showPw.newPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Confirm New Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPw.confirm ? 'text' : 'password'}
+                    required
+                    value={pwForm.confirm}
+                    onChange={e => setPwForm({ ...pwForm, confirm: e.target.value })}
+                    className="form-control"
+                    style={{ paddingRight: '2.5rem' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw({ ...showPw, confirm: !showPw.confirm })}
+                    style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}
+                  >
+                    {showPw.confirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={pwSaving}
+                className="btn btn-primary"
+                style={{ padding: '0.8rem', borderRadius: '10px', fontWeight: '700', marginTop: '0.5rem' }}
+              >
+                {pwSaving ? 'Updating...' : 'Update Password'}
               </button>
             </form>
           </div>
         )}
+
       </div>
     </DashboardLayout>
-  );
-}
-
-function Field({ label, name, value, editing, onChange, icon, type = 'text', placeholder, hint }) {
-  return (
-    <div className="form-group">
-      <label>{icon && <span style={{ marginRight: 6 }}>{icon}</span>}{label}</label>
-      {editing
-        ? <input type={type} name={name} className="form-control" value={value} onChange={onChange} placeholder={placeholder} />
-        : <div className="field-display">{value || <span className="text-muted">Not set</span>}</div>
-      }
-      {hint && <small style={{ color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>{hint}</small>}
-    </div>
-  );
-}
-
-function PwField({ label, value, show, onChange, onToggle }) {
-  return (
-    <div className="form-group">
-      <label><FaLock style={{ marginRight: 6 }} />{label}</label>
-      <div className="pw-input-wrap">
-        <input type={show ? 'text' : 'password'} className="form-control" value={value}
-          onChange={e => onChange(e.target.value)} placeholder="••••••••" required />
-        <button type="button" className="pw-toggle" onClick={onToggle}>
-          {show ? <FaEyeSlash /> : <FaEye />}
-        </button>
-      </div>
-    </div>
   );
 }

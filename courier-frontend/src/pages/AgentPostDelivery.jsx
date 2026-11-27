@@ -2,7 +2,16 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { courierAPI } from '../api/services';
 import DashboardLayout from '../components/DashboardLayout';
-import { FaBox, FaCheckCircle, FaArrowRight, FaMapMarkerAlt, FaUser, FaPhone, FaWeight, FaTag } from 'react-icons/fa';
+import { 
+  Package, 
+  CheckCircle2, 
+  ArrowRight, 
+  MapPin, 
+  User, 
+  Phone, 
+  AlertCircle,
+  Truck
+} from 'lucide-react';
 
 function calcPrice(weight) {
   if (!weight || weight <= 1) return 50;
@@ -19,8 +28,8 @@ export default function AgentPostDelivery() {
     receiverPhone: '', 
     pickupAddress: '', 
     destination: '', 
-    parcelType: '', 
-    weight: '',
+    parcelType: 'Documents', 
+    weight: '1',
     description: ''
   });
   const [posted, setPosted] = useState(null);
@@ -44,212 +53,170 @@ export default function AgentPostDelivery() {
       });
       setPosted(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to post delivery');
+      setError(err.response?.data?.message || 'Failed to post delivery to network');
     } finally {
       setLoading(false);
     }
   };
 
-  if (posted) return (
-    <DashboardLayout>
-      <div style={{ maxWidth: '550px', margin: '0 auto', padding: '3rem 2rem' }}>
-        <div className="card" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '5rem', marginBottom: '1.5rem', color: 'var(--secondary)' }}>
-            <FaCheckCircle />
-          </div>
-          <h2 style={{ marginBottom: '0.75rem', fontSize: '1.875rem', fontWeight: '600', color: 'var(--text-primary)' }}>
-            Delivery Posted Successfully!
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', fontSize: '14px' }}>
-            Other agents can now accept this delivery
-          </p>
-          <div style={{ background: 'rgba(124, 58, 237, 0.08)', border: '2px dashed var(--primary)', borderRadius: '12px', padding: '1.5rem', marginBottom: '2rem' }}>
-            <span style={{ fontSize: '2rem', fontWeight: '700', color: 'var(--primary)', letterSpacing: '3px', fontFamily: 'monospace' }}>
-              {posted.trackingId}
-            </span>
-          </div>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', fontSize: '14px' }}>
-            Tracking ID: {posted.trackingId}
-          </p>
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button className="btn btn-primary" onClick={() => navigate('/agent')}>
-              <FaArrowRight /> Back to Dashboard
-            </button>
-            <button className="btn btn-secondary" onClick={() => { 
-              setPosted(null); 
-              setForm({ 
-                senderName: '', 
-                senderPhone: '', 
-                receiverName: '', 
-                receiverPhone: '', 
-                pickupAddress: '', 
-                destination: '', 
-                parcelType: '', 
-                weight: '',
-                description: ''
-              }); 
-            }}>
-              <FaBox /> Post Another
-            </button>
+  if (posted) {
+    return (
+      <DashboardLayout>
+        <div style={{ maxWidth: '560px', margin: '3rem auto', textAlign: 'center' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '24px', padding: '3rem 2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-md)' }}>
+            <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#DCFCE7', color: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
+              <CheckCircle2 size={40} />
+            </div>
+
+            <h2 style={{ fontSize: '1.75rem', fontWeight: '800', color: 'var(--navy)', marginBottom: '0.5rem' }}>
+              Dispatch Posted Successfully!
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '2rem' }}>
+              This parcel has been registered and is now visible to the fleet for pickup.
+            </p>
+
+            <div style={{ background: 'var(--primary-subtle)', borderRadius: '16px', padding: '1.5rem', border: '1px dashed var(--primary)', marginBottom: '2rem' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700', textTransform: 'uppercase' }}>Tracking ID</div>
+              <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--primary)', fontFamily: 'monospace', marginTop: '4px' }}>
+                {posted.trackingId}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button 
+                className="btn btn-primary" 
+                onClick={() => navigate('/agent')}
+                style={{ padding: '0.85rem 1.5rem', borderRadius: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                Back to Dashboard <ArrowRight size={16} />
+              </button>
+              <button 
+                className="btn btn-secondary" 
+                onClick={() => {
+                  setPosted(null);
+                  setForm({
+                    senderName: '', 
+                    senderPhone: '', 
+                    receiverName: '', 
+                    receiverPhone: '', 
+                    pickupAddress: '', 
+                    destination: '', 
+                    parcelType: 'Documents', 
+                    weight: '1',
+                    description: ''
+                  });
+                }}
+                style={{ padding: '0.85rem 1.5rem', borderRadius: '12px' }}
+              >
+                Post Another
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </DashboardLayout>
-  );
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
-      <div className="book-container">
-        <div className="page-header">
-          <h1><FaBox /> Post a Delivery</h1>
-          <p>Create a new delivery job for other agents to pick up</p>
+      <div style={{ maxWidth: '880px', margin: '0 auto' }}>
+        
+        {/* HEADER */}
+        <div style={{ marginBottom: '2rem' }}>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: '800', color: 'var(--navy)', marginBottom: '0.35rem' }}>
+            Post Delivery for Network
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
+            Register an offline or partner-collected parcel into the Intercity dispatch network.
+          </p>
         </div>
-        {error && <div className="alert alert-danger"><FaCheckCircle /> {error}</div>}
-        <div className="card">
-          <form onSubmit={handleSubmit}>
-            {/* Sender Details */}
-            <h3 style={{ marginBottom: '1.5rem', color: 'var(--text-secondary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '600' }}>
-              <FaUser /> Sender Details
-            </h3>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Sender Name</label>
-                <input 
-                  className="form-control" 
-                  placeholder="Your full name" 
-                  required 
-                  value={form.senderName} 
-                  onChange={set('senderName')} 
-                />
-              </div>
-              <div className="form-group">
-                <label>Sender Phone</label>
-                <input 
-                  className="form-control" 
-                  type="tel" 
-                  placeholder="+91 XXXXX XXXXX" 
-                  required 
-                  value={form.senderPhone} 
-                  onChange={set('senderPhone')} 
-                />
-              </div>
-            </div>
 
-            {/* Receiver Details */}
-            <h3 style={{ margin: '1.5rem 0 1.5rem', color: 'var(--text-secondary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '600' }}>
-              <FaUser /> Receiver Details
-            </h3>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Receiver Name</label>
-                <input 
-                  className="form-control" 
-                  placeholder="Receiver full name" 
-                  value={form.receiverName} 
-                  onChange={set('receiverName')} 
-                />
-              </div>
-              <div className="form-group">
-                <label>Receiver Phone</label>
-                <input 
-                  className="form-control" 
-                  type="tel" 
-                  placeholder="+91 XXXXX XXXXX" 
-                  value={form.receiverPhone} 
-                  onChange={set('receiverPhone')} 
-                />
-              </div>
-            </div>
+        {error && (
+          <div style={{ padding: '0.85rem 1.25rem', background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: '12px', color: '#B91C1C', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.75rem' }}>
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </div>
+        )}
 
-            {/* Delivery Details */}
-            <h3 style={{ margin: '1.5rem 0 1.5rem', color: 'var(--text-secondary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '600' }}>
-              <FaMapMarkerAlt /> Delivery Details
-            </h3>
-            <div className="form-group">
-              <label>Pickup Address</label>
-              <input 
-                className="form-control" 
-                placeholder="Full pickup address" 
-                required 
-                value={form.pickupAddress} 
-                onChange={set('pickupAddress')} 
-              />
-            </div>
-            <div className="form-group">
-              <label>Destination Address</label>
-              <input 
-                className="form-control" 
-                placeholder="Full delivery destination" 
-                required 
-                value={form.destination} 
-                onChange={set('destination')} 
-              />
-            </div>
-
-            {/* Parcel Details */}
-            <h3 style={{ margin: '1.5rem 0 1.5rem', color: 'var(--text-secondary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '600' }}>
-              <FaBox /> Parcel Details
-            </h3>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Parcel Type</label>
-                <select 
-                  className="form-control" 
-                  required 
-                  value={form.parcelType} 
-                  onChange={set('parcelType')}
-                >
-                  <option value="">Select type</option>
-                  {['Documents', 'Electronics', 'Clothing', 'Food', 'Fragile', 'Other'].map(t => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Weight (kg)</label>
-                <input 
-                  className="form-control" 
-                  type="number" 
-                  placeholder="e.g. 2.5" 
-                  min="0.1" 
-                  step="0.1" 
-                  required 
-                  value={form.weight} 
-                  onChange={set('weight')} 
-                />
-              </div>
-            </div>
-
-            {/* Description */}
-            <div className="form-group">
-              <label>Description (Optional)</label>
-              <textarea 
-                className="form-control" 
-                placeholder="Add any special instructions or notes about the parcel"
-                rows="3"
-                value={form.description} 
-                onChange={set('description')}
-                style={{ resize: 'vertical' }}
-              />
-            </div>
-
-            {/* Price Estimate */}
-            <div className="price-estimate">
-              <div>
-                <div className="price-label">Delivery Commission</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                  Based on weight
+        <form onSubmit={handleSubmit}>
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            
+            {/* Sender / Pickup */}
+            <div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1rem' }}>Sender & Pickup</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Sender Name</label>
+                  <input className="form-control" required value={form.senderName} onChange={set('senderName')} placeholder="Full name" />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Sender Phone</label>
+                  <input className="form-control" type="tel" required value={form.senderPhone} onChange={set('senderPhone')} placeholder="+91 XXXXX XXXXX" />
                 </div>
               </div>
-              <div className="price-value">₹ {form.weight ? price : '--'}</div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Doorstep Pickup Address</label>
+                <input className="form-control" required value={form.pickupAddress} onChange={set('pickupAddress')} placeholder="Pickup location" />
+              </div>
             </div>
 
-            {/* Submit Button */}
-            <button className="btn btn-primary btn-block btn-lg" disabled={loading}>
-              {loading ? 'Posting...' : <><FaBox /> Post Delivery</>}
-            </button>
-          </form>
-        </div>
+            {/* Receiver / Drop */}
+            <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1rem' }}>Receiver & Destination</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Receiver Name</label>
+                  <input className="form-control" required value={form.receiverName} onChange={set('receiverName')} placeholder="Recipient name" />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Receiver Phone</label>
+                  <input className="form-control" type="tel" required value={form.receiverPhone} onChange={set('receiverPhone')} placeholder="+91 XXXXX XXXXX" />
+                </div>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Delivery Destination Address</label>
+                <input className="form-control" required value={form.destination} onChange={set('destination')} placeholder="Destination address" />
+              </div>
+            </div>
+
+            {/* Package Spec */}
+            <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1rem' }}>Package Specifications</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Category</label>
+                  <select className="form-control" value={form.parcelType} onChange={set('parcelType')}>
+                    {['Documents', 'Electronics', 'Clothing', 'Food', 'Fragile', 'Other'].map(t => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Weight (kg)</label>
+                  <input className="form-control" type="number" step="0.1" min="0.1" required value={form.weight} onChange={set('weight')} placeholder="e.g. 1.5" />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+              <div>
+                <span style={{ fontSize: '0.85rem', color: '#64748B' }}>Calculated Base Fare: </span>
+                <strong style={{ fontSize: '1.25rem', color: 'var(--navy)' }}>₹{price}</strong>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn btn-primary"
+                style={{ padding: '0.85rem 1.75rem', borderRadius: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                {loading ? 'Posting...' : 'Post Delivery to Fleet'}
+                <ArrowRight size={16} />
+              </button>
+            </div>
+
+          </div>
+        </form>
       </div>
     </DashboardLayout>
   );

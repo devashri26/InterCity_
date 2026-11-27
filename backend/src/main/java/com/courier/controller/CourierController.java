@@ -37,6 +37,17 @@ public class CourierController {
         }
     }
 
+    @PostMapping("/calculate-fare")
+    public ResponseEntity<com.courier.dto.FareEstimateResponse> calculateFare(@RequestBody com.courier.dto.FareCalculationRequest req) {
+        return ResponseEntity.ok(courierService.calculateDynamicFare(req));
+    }
+
+    @PostMapping("/reschedule")
+    public ResponseEntity<Courier> reschedule(@RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(courierService.rescheduleDelivery(
+                body.get("trackingId"), body.get("rescheduledSlot"), body.get("alternateAddress")));
+    }
+
     @GetMapping("/{trackingId}")
     public ResponseEntity<Courier> getByTracking(@PathVariable String trackingId) {
         return ResponseEntity.ok(courierService.getByTrackingId(trackingId));

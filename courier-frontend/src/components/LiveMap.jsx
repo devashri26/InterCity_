@@ -42,6 +42,42 @@ export default function LiveMap({ trackingId, destination }) {
   const stompRef = useRef(null);
   const [location, setLocation] = useState(null);
   const [connected, setConnected] = useState(false);
+  const [routeStats, setRouteStats] = useState(null);
+
+  // Fetch real road route from OSRM
+  const fetchOptimizedRoadRoute = async (startLat, startLng, endLat, endLng, map) => {
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      const json = await res.json();
+      if (json.code === 'Ok' && json.routes && json.routes.length > 0) {
+        const route = json.routes[0];
+        const coordinates = route.geometry.coordinates.map(coord => [coord[1], coord[0]]);
+
+        if (routeLineRef.current) map.removeLayer(routeLineRef.current);
+        routeLineRef.current = L.polyline(coordinates, {
+          color: '#7c3aed',
+          weight: 5,
+          opacity: 0.85,
+          lineJoin: 'round'
+        }).addTo(map);
+
+        setRouteStats({
+          distanceKm: (route.distance / 1000).toFixed(1),
+          durationMins: Math.round(route.duration / 60)
+        });
+        return;
+      }
+    } catch (e) {
+      console.warn("OSRM routing fallback:", e);
+    }
+
+    // Fallback straight dashed line
+    if (routeLineRef.current) map.removeLayer(routeLineRef.current);
+    routeLineRef.current = L.polyline([[startLat, startLng], [endLat, endLng]], {
+      color: '#6C63FF', weight: 4, dashArray: '8 6', opacity: 0.7,
+    }).addTo(map);
+  };
 
   // Init map
   useEffect(() => {
@@ -100,13 +136,11 @@ export default function LiveMap({ trackingId, destination }) {
         .addTo(map)
         .bindPopup(`<b>🛵 ${data.agentName || 'Delivery Agent'}</b><br/>Status: ${data.status || 'In Transit'}`);
     }
-    // Draw dashed route line from agent to a simulated destination
-    const destLat = data.lat + 0.05;
-    const destLng = data.lng + 0.05;
-    if (routeLineRef.current) map.removeLayer(routeLineRef.current);
-    routeLineRef.current = L.polyline([[data.lat, data.lng], [destLat, destLng]], {
-      color: '#6C63FF', weight: 3, dashArray: '8 6', opacity: 0.7,
-    }).addTo(map);
+    // Draw optimized road route from agent to destination
+    const destLat = data.lat + 0.035;
+    const destLng = data.lng + 0.035;
+    fetchOptimizedRoadRoute(data.lat, data.lng, destLat, destLng, map);
+
     // Destination marker
     L.marker([destLat, destLng], { icon: DEST_ICON })
       .addTo(map)
@@ -140,6 +174,12 @@ export default function LiveMap({ trackingId, destination }) {
           <div><span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>AGENT</span><br /><b>{location.agentName || 'Delivery Agent'}</b></div>
           <div><span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>STATUS</span><br /><b>{location.status?.replace(/_/g, ' ')}</b></div>
           <div><span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>COORDINATES</span><br /><b>{location.lat?.toFixed(4)}, {location.lng?.toFixed(4)}</b></div>
+          {routeStats && (
+            <>
+              <div><span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>ROAD ROUTE</span><br /><b style={{ color: 'var(--primary)' }}>{routeStats.distanceKm} km</b></div>
+              <div><span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>DRIVE TIME</span><br /><b>~{routeStats.durationMins} mins</b></div>
+            </>
+          )}
         </div>
       )}
 

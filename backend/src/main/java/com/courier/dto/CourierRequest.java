@@ -8,6 +8,8 @@ public class CourierRequest {
     private String parcelType;
     private Double weight;
     private Double distance;
+    private String deliverySpeed; // STANDARD, EXPRESS, SAME_DAY
+    private Boolean isFragile;
 
     public String getReceiverName() { return receiverName; }
     public void setReceiverName(String receiverName) { this.receiverName = receiverName; }
@@ -23,4 +25,8 @@ public class CourierRequest {
     public void setWeight(Double weight) { this.weight = weight; }
     public Double getDistance() { return distance; }
     public void setDistance(Double distance) { this.distance = distance; }
+    public String getDeliverySpeed() { return deliverySpeed; }
+    public void setDeliverySpeed(String deliverySpeed) { this.deliverySpeed = deliverySpeed; }
+    public Boolean getIsFragile() { return isFragile; }
+    public void setIsFragile(Boolean isFragile) { this.isFragile = isFragile; }
 }
