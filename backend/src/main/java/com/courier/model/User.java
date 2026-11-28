@@ -45,6 +45,22 @@ public class User {
     private String resetToken;
     private Long resetTokenExpiry;
 
+    // C12. Saved Payment Methods
+    private String razorpayCustomerId; // Razorpay customer ID for tokenization
+    private String defaultPaymentMethodId; // Razorpay token ID
+
+    // C10. Subscription tracking (user may have subscription)
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "user")
+    private java.util.List<UserSubscription> subscriptions;
+
+    // C4. Address Book
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "user")
+    private java.util.List<SavedAddress> savedAddresses;
+
+    // C13. Saved Shipment Templates
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "user")
+    private java.util.List<ShipmentTemplate> shipmentTemplates;
+
     public enum Role { CUSTOMER, DELIVERY_AGENT, ADMIN }
 
     public Long getUserId() { return userId; }
@@ -91,4 +107,22 @@ public class User {
     public void setResetToken(String resetToken) { this.resetToken = resetToken; }
     public Long getResetTokenExpiry() { return resetTokenExpiry; }
     public void setResetTokenExpiry(Long resetTokenExpiry) { this.resetTokenExpiry = resetTokenExpiry; }
+
+    // C12. Saved Payment Methods
+    public String getRazorpayCustomerId() { return razorpayCustomerId; }
+    public void setRazorpayCustomerId(String razorpayCustomerId) { this.razorpayCustomerId = razorpayCustomerId; }
+    public String getDefaultPaymentMethodId() { return defaultPaymentMethodId; }
+    public void setDefaultPaymentMethodId(String defaultPaymentMethodId) { this.defaultPaymentMethodId = defaultPaymentMethodId; }
+
+    // C10. Subscription tracking
+    public java.util.List<UserSubscription> getSubscriptions() { return subscriptions; }
+    public void setSubscriptions(java.util.List<UserSubscription> subscriptions) { this.subscriptions = subscriptions; }
+
+    // C4. Address Book
+    public java.util.List<SavedAddress> getSavedAddresses() { return savedAddresses; }
+    public void setSavedAddresses(java.util.List<SavedAddress> savedAddresses) { this.savedAddresses = savedAddresses; }
+
+    // C13. Saved Shipment Templates
+    public java.util.List<ShipmentTemplate> getShipmentTemplates() { return shipmentTemplates; }
+    public void setShipmentTemplates(java.util.List<ShipmentTemplate> shipmentTemplates) { this.shipmentTemplates = shipmentTemplates; }
 }

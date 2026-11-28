@@ -10,6 +10,8 @@ public class CourierRequest {
     private Double distance;
     private String deliverySpeed; // STANDARD, EXPRESS, SAME_DAY
     private Boolean isFragile;
+    private String couponCode;
+    private Double discountAmount;
 
     public String getReceiverName() { return receiverName; }
     public void setReceiverName(String receiverName) { this.receiverName = receiverName; }
@@ -29,4 +31,8 @@ public class CourierRequest {
     public void setDeliverySpeed(String deliverySpeed) { this.deliverySpeed = deliverySpeed; }
     public Boolean getIsFragile() { return isFragile; }
     public void setIsFragile(Boolean isFragile) { this.isFragile = isFragile; }
+    public String getCouponCode() { return couponCode; }
+    public void setCouponCode(String couponCode) { this.couponCode = couponCode; }
+    public Double getDiscountAmount() { return discountAmount != null ? discountAmount : 0.0; }
+    public void setDiscountAmount(Double discountAmount) { this.discountAmount = discountAmount; }
 }

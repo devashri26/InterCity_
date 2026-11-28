@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.courier.dto.CourierRequest;
 import com.courier.dto.FareCalculationRequest;
@@ -24,6 +25,8 @@ public class CourierService {
     @Autowired private UserRepository userRepository;
     @Autowired private EmailService emailService;
     @Autowired private WhatsAppService whatsAppService;
+    @Autowired private InvoiceService invoiceService;
+    @Autowired private BookingAcceptanceService bookingAcceptanceService;
 
     public Courier createCourier(CourierRequest req, String senderEmail) {
         User sender = userRepository.findByEmail(senderEmail)
@@ -37,6 +40,8 @@ public class CourierService {
         courier.setDestination(req.getDestination());
         courier.setParcelType(req.getParcelType());
         courier.setWeight(req.getWeight());
+        courier.setCouponCode(req.getCouponCode());
+        courier.setDiscountAmount(req.getDiscountAmount());
         
         // Calculate dynamic price based on weight, distance, speed, and surge
         Double distance = req.getDistance() != null ? req.getDistance() : 0.0;
@@ -60,7 +65,23 @@ public class CourierService {
         // Set initial payment status to PENDING (payment required)
         courier.setPaymentStatus("PENDING");
         
+        // Set initial status to BOOKED (payment not yet made)
+        courier.setStatus(Courier.CourierStatus.BOOKED);
+        
         courierRepository.save(courier);
+
+        // Automatically generate invoice for the courier
+        try {
+            invoiceService.generateInvoice(
+                courier.getCourierId(),
+                fare.getBasePrice(),
+                courier.getInsuranceCharge() != null ? courier.getInsuranceCharge() : 0.0,
+                courier.getDiscountAmount(), // Pass discount from request
+                fare.getTotalPrice() * 0.05 // 5% tax
+            );
+        } catch (Exception e) {
+            System.err.println("[CourierService] Warning: Failed to generate invoice: " + e.getMessage());
+        }
 
         // Initial tracking entry
         TrackingHistory history = new TrackingHistory();
@@ -98,6 +119,27 @@ public class CourierService {
         Courier courier = getByTrackingId(trackingId);
         Courier.CourierStatus nextStatus = Courier.CourierStatus.valueOf(status.toUpperCase());
         courier.setStatus(nextStatus);
+        
+        // Capture timestamps for activity timeline
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        courier.setUpdatedAt(now);
+        
+        switch(nextStatus) {
+            case PICKED_UP:
+                courier.setPickedUpAt(now);
+                break;
+            case IN_TRANSIT:
+                courier.setInTransitAt(now);
+                break;
+            case OUT_FOR_DELIVERY:
+                courier.setOutForDeliveryAt(now);
+                break;
+            case DELIVERED:
+                courier.setDeliveredAt(now);
+                break;
+            default:
+                break;
+        }
 
         String currentOtp = courier.getDeliveryOtp();
         boolean otpMissing = (currentOtp == null || currentOtp.trim().isEmpty());
@@ -129,12 +171,18 @@ public class CourierService {
     }
 
     public List<Courier> getAvailableCouriers() {
-        return courierRepository.findByStatus(Courier.CourierStatus.BOOKED);
+        // C15. Include both BOOKED (old) and SEARCHING_FOR_AGENT (new acceptance window)
+        List<Courier> booked = courierRepository.findByStatus(Courier.CourierStatus.BOOKED);
+        List<Courier> searching = courierRepository.findByStatus(Courier.CourierStatus.SEARCHING_FOR_AGENT);
+        booked.addAll(searching);
+        return booked;
     }
 
     public Courier acceptCourier(String trackingId, String agentEmail) {
         Courier courier = getByTrackingId(trackingId);
-        if (courier.getStatus() != Courier.CourierStatus.BOOKED) {
+        // C15. Allow accepting both BOOKED and SEARCHING_FOR_AGENT bookings
+        if (courier.getStatus() != Courier.CourierStatus.BOOKED && 
+            courier.getStatus() != Courier.CourierStatus.SEARCHING_FOR_AGENT) {
             throw new RuntimeException("Courier is no longer available");
         }
         User agent = userRepository.findByEmail(agentEmail)
@@ -327,5 +375,28 @@ public class CourierService {
         if (weight <= 2) return 50.0;        // Heavy: ₹50
         if (weight <= 5) return 80.0;        // Very Heavy: ₹80
         return 100.0 + (weight - 5) * 10;    // Extra Heavy: ₹100 + ₹10 per kg above 5kg
+    }
+
+    /**
+     * C15. Activate acceptance window after payment succeeds
+     * Called by PaymentController after successful payment verification
+     */
+    @Transactional
+    public Courier activateAcceptanceWindow(String trackingId) {
+        Courier courier = getByTrackingId(trackingId);
+        
+        // Initialize acceptance window
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        courier.setBookedAt(now);
+        courier.setAcceptanceDeadline(now.plusMinutes(5));
+        courier.setStatus(Courier.CourierStatus.SEARCHING_FOR_AGENT);
+        courier.setAcceptanceWindowExpired(false);
+        
+        courierRepository.save(courier);
+        
+        System.out.println("[CourierService] Acceptance window activated: " + trackingId + 
+                " | Deadline: " + courier.getAcceptanceDeadline());
+        
+        return courier;
     }
 }

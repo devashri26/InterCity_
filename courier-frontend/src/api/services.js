@@ -20,6 +20,16 @@ export const courierAPI = {
     api.put(`/courier/status/${trackingId}`, { status, location }),
 };
 
+// C15. Booking Acceptance, Timeout & Cancellation API
+export const bookingAcceptanceAPI = {
+  acceptBooking: (trackingId) => api.post(`/bookings/${trackingId}/accept`),
+  cancelBooking: (trackingId, reason) => api.post(`/bookings/${trackingId}/cancel`, { reason }),
+  getBookingStatus: (trackingId) => api.get(`/bookings/${trackingId}/status`),
+  markAgentStartedTravel: (trackingId) => api.post(`/bookings/${trackingId}/agent-started-travel`),
+  markAgentReachedPickup: (trackingId) => api.post(`/bookings/${trackingId}/agent-reached-pickup`),
+  getCancellationFee: (trackingId) => api.get(`/bookings/${trackingId}/cancellation-fee`),
+};
+
 export const trackingAPI = {
   track: (trackingId) => api.get(`/tracking/${trackingId}`),
 };

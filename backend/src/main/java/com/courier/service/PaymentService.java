@@ -112,4 +112,57 @@ public class PaymentService {
     public String getRazorpayKeyId() {
         return razorpayKeyId;
     }
+
+    /**
+     * Initiate refund for a Razorpay payment
+     * @param paymentId Razorpay payment ID
+     * @param amount Amount to refund in paise
+     * @return Refund ID from Razorpay
+     */
+    public String refundPayment(String paymentId, Double amount) {
+        try {
+            if (paymentId == null || paymentId.isEmpty()) {
+                throw new RuntimeException("Payment ID is required for refund");
+            }
+
+            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+            
+            // Convert to paise (₹1 = 100 paise)
+            Long amountInPaise = (long) (amount * 100);
+
+            JSONObject options = new JSONObject();
+            options.put("amount", amountInPaise);
+            options.put("speed", "normal"); // normal or optimized
+
+            com.razorpay.Refund refund = client.payments.refund(paymentId, options);
+
+            String refundId = refund.get("id").toString();
+            System.out.println("[PaymentService] Refund created: " + refundId + " | Amount: ₹" + amount);
+
+            return refundId;
+        } catch (Exception e) {
+            System.err.println("[PaymentService] Refund failed: " + e.getMessage());
+            throw new RuntimeException("Failed to process refund: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get refund status from Razorpay
+     */
+    public Map<String, Object> getRefundStatus(String refundId) {
+        try {
+            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+            com.razorpay.Refund refund = client.refunds.fetch(refundId);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("refundId", refund.get("id"));
+            response.put("status", refund.get("status")); // processed, partial, pending, failed, etc.
+            response.put("amount", refund.get("amount"));
+            response.put("createdAt", refund.get("created_at"));
+
+            return response;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to fetch refund status: " + e.getMessage());
+        }
+    }
 }

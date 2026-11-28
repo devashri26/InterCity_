@@ -13,9 +13,45 @@ export default function ChatBox({ trackingId }) {
   const [error, setError] = useState(null);
   const clientRef = useRef(null);
   const listRef = useRef(null);
+  const audioRef = useRef(null);
 
   const token = useMemo(() => localStorage.getItem('token'), []);
   const canUseChat = Boolean(token) && Boolean(trackingId);
+
+  // Play notification sound
+  const playNotification = () => {
+    try {
+      if (!audioRef.current) {
+        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj==');
+        audioRef.current = audio;
+      }
+      audioRef.current.play().catch(() => {});
+    } catch (e) {
+      void e;
+    }
+  };
+
+  // Show browser notification
+  const showBrowserNotification = (senderName, message) => {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification(`Message from ${senderName}`, {
+          body: message.substring(0, 100),
+          icon: '/logo.png',
+          tag: `chat-${trackingId}`
+        });
+      } catch (e) {
+        void e;
+      }
+    }
+  };
+
+  useEffect(() => {
+    // Request notification permission
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +90,15 @@ export default function ChatBox({ trackingId }) {
             }
           })();
 
-          if (parsed) setMessages((prev) => [...prev, parsed]);
+          if (parsed) {
+            setMessages((prev) => [...prev, parsed]);
+            
+            // Only notify if message is NOT from current user
+            if (parsed.senderName !== user?.name) {
+              playNotification();
+              showBrowserNotification(parsed.senderName || 'Agent', parsed.message || 'New message');
+            }
+          }
         });
       },
       onDisconnect: () => setConnected(false),

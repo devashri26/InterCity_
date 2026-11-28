@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.courier.service.PaymentService;
+import com.courier.service.CourierService;
 import com.courier.dto.PaymentRequest;
 import com.courier.dto.PaymentVerifyRequest;
 import java.util.HashMap;
@@ -16,6 +17,9 @@ public class PaymentController {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Autowired
+    private CourierService courierService;
 
     /**
      * Create Razorpay order
@@ -56,6 +60,9 @@ public class PaymentController {
                     request.getRazorpay_payment_id(),
                     "PAID"
                 );
+
+                // Activate acceptance window after successful payment
+                courierService.activateAcceptanceWindow(request.getBookingId());
 
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", true);
@@ -104,6 +111,9 @@ public class PaymentController {
                 "COD-" + System.currentTimeMillis(),
                 "PENDING"
             );
+
+            // Activate acceptance window for COD bookings
+            courierService.activateAcceptanceWindow(bookingId);
 
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);

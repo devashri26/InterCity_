@@ -96,4 +96,101 @@ public class EmailService {
             throw new RuntimeException("Failed to send OTP email: " + e.getMessage());
         }
     }
+
+    // C15. Booking Acceptance Timeout & Cancellation Emails
+    
+    public void sendBookingAcceptedEmail(String email, String trackingId, String agentName, String agentPhone) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(email);
+            message.setSubject("Delivery Agent Accepted Your Booking - " + trackingId);
+            message.setText("Hello,\n\n" +
+                    "Great news! A delivery agent has accepted your booking.\n\n" +
+                    "Tracking ID: " + trackingId + "\n" +
+                    "Agent Name: " + agentName + "\n" +
+                    "Agent Phone: " + agentPhone + "\n\n" +
+                    "Your agent will arrive at your pickup location shortly.\n" +
+                    "Please have your parcel ready for pickup.\n\n" +
+                    "Best regards,\n" +
+                    "Inter-City Courier Team");
+            
+            mailSender.send(message);
+            System.out.println("✅ Booking accepted email sent to: " + email);
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send booking accepted email: " + e.getMessage());
+        }
+    }
+
+    public void sendBookingExpiredEmail(String email, String trackingId, Double amount) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(email);
+            message.setSubject("Your Booking Request Expired - " + trackingId);
+            message.setText("Hello,\n\n" +
+                    "Unfortunately, no delivery agent was available to accept your booking within 5 minutes.\n\n" +
+                    "Tracking ID: " + trackingId + "\n" +
+                    "Booking Amount: ₹" + String.format("%.2f", amount) + "\n\n" +
+                    "Your full payment has been refunded to your original payment method.\n" +
+                    "Refunds typically appear within 24-48 hours.\n\n" +
+                    "Please retry your booking to find an available agent.\n\n" +
+                    "Best regards,\n" +
+                    "Inter-City Courier Team");
+            
+            mailSender.send(message);
+            System.out.println("✅ Booking expired email sent to: " + email);
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send booking expired email: " + e.getMessage());
+        }
+    }
+
+    public void sendCancellationConfirmationEmail(String email, String trackingId, 
+                                                   Double cancellationFee, Double refundAmount, String refundStatus) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(email);
+            message.setSubject("Booking Cancelled - " + trackingId);
+            message.setText("Hello,\n\n" +
+                    "Your booking has been successfully cancelled.\n\n" +
+                    "Tracking ID: " + trackingId + "\n" +
+                    "Cancellation Fee: ₹" + String.format("%.2f", cancellationFee) + "\n" +
+                    "Refund Amount: ₹" + String.format("%.2f", refundAmount) + "\n" +
+                    "Refund Status: " + (refundStatus != null ? refundStatus : "N/A") + "\n\n" +
+                    "If your refund shows as 'REFUND_INITIATED', it will be processed within 24-48 hours.\n\n" +
+                    "If you have any questions, please contact our support team.\n\n" +
+                    "Best regards,\n" +
+                    "Inter-City Courier Team");
+            
+            mailSender.send(message);
+            System.out.println("✅ Cancellation confirmation email sent to: " + email);
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send cancellation email: " + e.getMessage());
+        }
+    }
+
+    public void sendRefundInitiatedEmail(String email, String trackingId, Double refundAmount, String refundId) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(email);
+            message.setSubject("Refund Initiated - " + trackingId);
+            message.setText("Hello,\n\n" +
+                    "A refund has been initiated for your booking.\n\n" +
+                    "Tracking ID: " + trackingId + "\n" +
+                    "Refund Amount: ₹" + String.format("%.2f", refundAmount) + "\n" +
+                    "Refund ID: " + refundId + "\n" +
+                    "Status: REFUND_INITIATED\n\n" +
+                    "Your refund will be processed and should appear in your account within 24-48 hours.\n" +
+                    "Please do not submit multiple refund requests.\n\n" +
+                    "Best regards,\n" +
+                    "Inter-City Courier Team");
+            
+            mailSender.send(message);
+            System.out.println("✅ Refund initiated email sent to: " + email);
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send refund email: " + e.getMessage());
+        }
+    }
 }

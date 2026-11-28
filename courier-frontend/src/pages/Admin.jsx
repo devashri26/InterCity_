@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { adminAPI } from '../api/services';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
+import { AdminRatingsTab } from '../components/AdminRatingsTab';
+import { AdminCouponsTab } from '../components/AdminCouponsTab';
 import { 
   ShieldCheck, 
   Package, 
@@ -29,7 +31,9 @@ import {
   Sparkles,
   Bike,
   Car,
-  ChevronRight
+  ChevronRight,
+  Star,
+  Plus
 } from 'lucide-react';
 
 const STATUSES = ['BOOKED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'];
@@ -51,9 +55,13 @@ export default function Admin() {
   const [analytics, setAnalytics] = useState(null);
   const [users, setUsers] = useState([]);
   const [couriers, setCouriers] = useState([]);
+  const [ratings, setRatings] = useState([]);
+  const [coupons, setCoupons] = useState([]);
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadingCouriers, setLoadingCouriers] = useState(true);
+  const [loadingRatings, setLoadingRatings] = useState(false);
+  const [loadingCoupons, setLoadingCoupons] = useState(false);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -64,6 +72,7 @@ export default function Admin() {
   const [historyModal, setHistoryModal] = useState(null);
   const [pwModal, setPwModal] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [couponModal, setCouponModal] = useState(null);
 
   // Filters
   const [userSearch, setUserSearch] = useState('');
@@ -105,6 +114,28 @@ export default function Admin() {
       setCouriers(data);
     } catch (_) {}
     finally { setLoadingCouriers(false); }
+
+    // Load ratings
+    setLoadingRatings(true);
+    try {
+      const response = await fetch('http://localhost:8080/api/ratings/all', {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await response.json();
+      setRatings(Array.isArray(data) ? data : []);
+    } catch (_) { setRatings([]); }
+    finally { setLoadingRatings(false); }
+
+    // Load coupons
+    setLoadingCoupons(true);
+    try {
+      const response = await fetch('http://localhost:8080/api/coupons/all', {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await response.json();
+      setCoupons(Array.isArray(data) ? data : []);
+    } catch (_) { setCoupons([]); }
+    finally { setLoadingCoupons(false); }
   };
 
   useEffect(() => { loadAll(); }, []);
@@ -182,6 +213,43 @@ export default function Admin() {
     } catch (_) { showToast('Delete failed', 'error'); }
   };
 
+  const handleCreateCoupon = async (couponData) => {
+    try {
+      const response = await fetch('http://localhost:8080/api/coupons/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(couponData)
+      });
+      
+      const responseText = await response.text();
+      
+      if (response.ok) {
+        showToast('Coupon created successfully');
+        // Immediately reload coupons
+        setLoadingCoupons(true);
+        try {
+          const couponResponse = await fetch('http://localhost:8080/api/coupons/all', {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+          });
+          const couponData = await couponResponse.json();
+          setCoupons(Array.isArray(couponData) ? couponData : []);
+        } catch (e) {
+          console.error('Error loading coupons:', e);
+        }
+        setLoadingCoupons(false);
+      } else {
+        console.error('Coupon creation failed:', response.status, responseText);
+        showToast(`Failed to create coupon (${response.status})`, 'error');
+      }
+    } catch (err) {
+      console.error('Coupon creation error:', err);
+      showToast('Error creating coupon: ' + err.message, 'error');
+    }
+  };
+
   const handleResetPw = async (userId, newPassword) => {
     try {
       await adminAPI.resetUserPassword(userId, newPassword);
@@ -201,6 +269,8 @@ export default function Admin() {
     { id: 'overview', label: 'Platform Overview', icon: <BarChart3 size={16} /> },
     { id: 'couriers', label: `Shipment Dispatches (${couriers.length})`, icon: <Package size={16} /> },
     { id: 'users', label: `Users & Fleet (${users.length})`, icon: <Users size={16} /> },
+    { id: 'ratings', label: `Customer Ratings (${ratings.length})`, icon: <Star size={16} /> },
+    { id: 'coupons', label: `Promo Codes (${coupons.length})`, icon: <Sparkles size={16} /> },
   ];
 
   return (
@@ -314,6 +384,16 @@ export default function Admin() {
             onDelete={u => setDeleteConfirm({ type: 'user', id: u.userId, label: u.name })}
             onResetPw={u => setPwModal({ userId: u.userId, name: u.name })}
           />
+        )}
+
+        {/* TAB 4: RATINGS */}
+        {tab === 'ratings' && (
+          <AdminRatingsTab ratings={ratings} loading={loadingRatings} />
+        )}
+
+        {/* TAB 5: COUPONS */}
+        {tab === 'coupons' && (
+          <AdminCouponsTab coupons={coupons} loading={loadingCoupons} onCreateCoupon={handleCreateCoupon} />
         )}
 
         {/* MODALS */}

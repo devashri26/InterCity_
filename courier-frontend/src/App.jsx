@@ -14,6 +14,13 @@ import Admin from './pages/Admin';
 import AgentDashboard from './pages/AgentDashboard';
 import AgentPostDelivery from './pages/AgentPostDelivery';
 import Profile from './pages/Profile';
+// New feature pages
+import BookingPage from './pages/BookingPage';
+import RatingsPage from './pages/RatingsPage';
+import AddressBookPage from './pages/AddressBookPage';
+import SubscriptionsPage from './pages/SubscriptionsPage';
+import InvoicesPage from './pages/InvoicesPage';
+import TemplatesPage from './pages/TemplatesPage';
 import { Component } from 'react';
 
 class ErrorBoundary extends Component {
@@ -66,6 +73,13 @@ export default function App() {
             <Route path="/admin" element={<PrivateRoute roles={['ADMIN']}><Admin /></PrivateRoute>} />
             <Route path="/agent" element={<PrivateRoute roles={['DELIVERY_AGENT']}><AgentDashboard /></PrivateRoute>} />
             <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+            {/* New feature routes */}
+            <Route path="/booking" element={<PrivateRoute roles={['CUSTOMER','ADMIN']}><BookingPage /></PrivateRoute>} />
+            <Route path="/ratings" element={<PrivateRoute><RatingsPage /></PrivateRoute>} />
+            <Route path="/addresses" element={<PrivateRoute><AddressBookPage /></PrivateRoute>} />
+            <Route path="/subscriptions" element={<PrivateRoute><SubscriptionsPage /></PrivateRoute>} />
+            <Route path="/invoices" element={<PrivateRoute><InvoicesPage /></PrivateRoute>} />
+            <Route path="/templates" element={<PrivateRoute><TemplatesPage /></PrivateRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

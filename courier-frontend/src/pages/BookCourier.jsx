@@ -70,17 +70,68 @@ export default function BookCourier() {
     weightUnit: 'kg',
     distance: '10',
     deliverySpeed: 'STANDARD',
-    isFragile: false
+    isFragile: false,
+    scheduledPickupTime: null,
+    isScheduled: false,
+    couponCode: '',
   });
   const [fareEstimate, setFareEstimate] = useState(null);
   const [booked, setBooked] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [couponValidation, setCouponValidation] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState([]);
   const navigate = useNavigate();
+
+  // Load saved addresses on component mount
+  useEffect(() => {
+    loadSavedAddresses();
+  }, []);
+
+  const loadSavedAddresses = async () => {
+    try {
+      const response = await fetch('http://localhost:8080/api/address-book/my-addresses', {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSavedAddresses(data || []);
+      }
+    } catch (err) {
+      console.log('Could not load saved addresses:', err.message);
+    }
+  };
 
   const set = (f) => (e) => {
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setForm({ ...form, [f]: val });
+  };
+
+  // C3: Validate Coupon
+  const validateCoupon = async () => {
+    if (!form.couponCode.trim()) {
+      setCouponValidation(null);
+      return;
+    }
+    
+    setCouponLoading(true);
+    try {
+      const response = await fetch('http://localhost:8080/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          couponCode: form.couponCode,
+          cartValue: fareEstimate?.totalPrice || 0
+        })
+      });
+      const data = await response.json();
+      setCouponValidation(data);
+    } catch (err) {
+      setCouponValidation({ isValid: false, message: 'Error validating coupon' });
+    } finally {
+      setCouponLoading(false);
+    }
   };
 
   // Live dynamic fare recalculation
@@ -130,10 +181,28 @@ export default function BookCourier() {
         return;
       }
       
+      // Calculate discount the SAME way as displayed in fare breakdown
+      let scheduledDiscount = 0;
+      let couponDiscount = 0;
+      
+      // If scheduled checkbox is checked, apply 5% discount
+      if (form.isScheduled) {
+        scheduledDiscount = (fareEstimate?.totalPrice || 0) * 0.05;
+      }
+      
+      // If coupon is valid, add coupon discount
+      if (couponValidation?.isValid) {
+        couponDiscount = couponValidation.discountAmount || 0;
+      }
+      
+      const totalDiscount = scheduledDiscount + couponDiscount;
+      
       const { data } = await courierAPI.create({ 
         ...form, 
         weight: weightInKg,
-        distance: distanceValue
+        distance: distanceValue,
+        couponCode: form.couponCode,
+        discountAmount: totalDiscount
       });
       setBooked(data);
     } catch (err) {
@@ -184,15 +253,25 @@ export default function BookCourier() {
                 <strong style={{ color: 'var(--navy)' }}>{booked.deliverySpeed || 'STANDARD'}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', borderTop: '1px solid #E2E8F0', paddingTop: '0.65rem' }}>
-                <span style={{ color: 'var(--navy)', fontWeight: '700' }}>Calculated Fare:</span>
-                <strong style={{ color: 'var(--primary)', fontSize: '1.15rem' }}>₹{booked.price}</strong>
+                <span style={{ color: 'var(--navy)', fontWeight: '700' }}>Original Price:</span>
+                <strong style={{ color: 'var(--navy)', fontSize: '1rem' }}>₹{(booked.price).toFixed(2)}</strong>
+              </div>
+              {booked.discountAmount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', color: '#16A34A', fontWeight: '600' }}>
+                  <span>Discounts Applied:</span>
+                  <strong>-₹{booked.discountAmount.toFixed(2)}</strong>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', paddingTop: '0.65rem' }}>
+                <span style={{ color: 'var(--navy)', fontWeight: '700' }}>Final Amount:</span>
+                <strong style={{ color: 'var(--primary)', fontSize: '1.15rem' }}>₹{(booked.price - (booked.discountAmount || 0)).toFixed(2)}</strong>
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
               <button 
                 className="btn btn-primary"
-                onClick={() => navigate('/payment', { state: { booking: booked, price: booked.price } })}
+                onClick={() => navigate('/payment', { state: { booking: booked, price: booked.price - (booked.discountAmount || 0), discountAmount: booked.discountAmount || 0 } })}
                 style={{ flex: 1, padding: '0.85rem', borderRadius: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
               >
                 Proceed to Payment <ArrowRight size={18} />
@@ -301,6 +380,31 @@ export default function BookCourier() {
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>
                       Doorstep Pickup Address *
                     </label>
+                    {savedAddresses.length > 0 && (
+                      <select
+                        className="form-control"
+                        style={{ marginBottom: '0.5rem' }}
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            const selected = savedAddresses.find(a => a.id == e.target.value);
+                            if (selected) {
+                              setForm({
+                                ...form,
+                                pickupAddress: `${selected.addressLine1}${selected.addressLine2 ? ', ' + selected.addressLine2 : ''}, ${selected.city}`
+                              });
+                            }
+                          }
+                        }}
+                        defaultValue=""
+                      >
+                        <option value="">-- Select from saved addresses --</option>
+                        {savedAddresses.map(addr => (
+                          <option key={addr.id} value={addr.id}>
+                            {addr.addressLine1}, {addr.city} {addr.isDefault ? '(Default)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <input
                       className="form-control"
                       placeholder="House / Flat No, Street, Landmark, Pune"
@@ -451,6 +555,110 @@ export default function BookCourier() {
                 </div>
               </div>
 
+              {/* SCHEDULED PICKUP */}
+              <div style={{ background: '#FFFFFF', borderRadius: '18px', padding: '1.75rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                  <Clock size={18} style={{ color: 'var(--primary)' }} />
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--navy)' }}>Scheduled Pickup</h3>
+                  <span style={{ fontSize: '0.7rem', background: '#DCFCE7', color: '#166534', padding: '2px 6px', borderRadius: '8px', fontWeight: '700' }}>5% OFF</span>
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1rem', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0', cursor: 'pointer', marginBottom: '1rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.isScheduled}
+                    onChange={(e) => setForm({ ...form, isScheduled: e.target.checked, scheduledPickupTime: null })}
+                    style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
+                  />
+                  <div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: '700', color: 'var(--navy)' }}>
+                      Schedule Pickup for Future Date
+                    </div>
+                    <div style={{ fontSize: '0.775rem', color: '#64748B' }}>
+                      Get 5% discount when booking 24+ hours in advance
+                      {fareEstimate && fareEstimate.basePrice > 0 && (
+                        <span style={{ color: '#16A34A', fontWeight: '700', marginLeft: '0.5rem' }}>
+                          (Save ₹{(fareEstimate.basePrice * 0.05).toFixed(2)})
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </label>
+
+                {form.isScheduled && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>
+                      Pickup Date & Time
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={form.scheduledPickupTime || ''}
+                      onChange={(e) => setForm({ ...form, scheduledPickupTime: e.target.value })}
+                      className="form-control"
+                      min={new Date().toISOString().slice(0, 16)}
+                      style={{ marginTop: '0.5rem' }}
+                    />
+                    <p style={{ fontSize: '0.775rem', color: '#64748B', marginTop: '0.5rem' }}>
+                      ⏰ Must be at least 24 hours from now for discount eligibility
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* COUPON CODE */}
+              <div style={{ background: '#FFFFFF', borderRadius: '18px', padding: '1.75rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                  <Sparkles size={18} style={{ color: 'var(--primary)' }} />
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--navy)' }}>Promo/Coupon Code</h3>
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>
+                      Enter Coupon Code
+                    </label>
+                    <input
+                      type="text"
+                      value={form.couponCode}
+                      onChange={(e) => setForm({ ...form, couponCode: e.target.value.toUpperCase() })}
+                      placeholder="e.g., WELCOME10"
+                      className="form-control"
+                      disabled={couponLoading}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                    <button
+                      type="button"
+                      onClick={validateCoupon}
+                      disabled={couponLoading || !form.couponCode.trim()}
+                      className="btn btn-secondary"
+                      style={{ padding: '0.65rem 1.25rem', borderRadius: '10px', fontWeight: '700', fontSize: '0.85rem' }}
+                    >
+                      {couponLoading ? 'Validating...' : 'Validate'}
+                    </button>
+                  </div>
+                </div>
+
+                {couponValidation && (
+                  <div style={{
+                    marginTop: '1rem',
+                    padding: '0.85rem 1rem',
+                    borderRadius: '10px',
+                    background: couponValidation.isValid ? '#DCFCE7' : '#FEE2E2',
+                    border: `1px solid ${couponValidation.isValid ? '#86EFAC' : '#FCA5A5'}`,
+                    color: couponValidation.isValid ? '#166534' : '#B91C1C',
+                    fontSize: '0.85rem'
+                  }}>
+                    {couponValidation.isValid ? '✓' : '✗'} {couponValidation.message}
+                    {couponValidation.isValid && couponValidation.discountAmount && (
+                      <div style={{ fontSize: '0.95rem', fontWeight: '700', marginTop: '0.25rem' }}>
+                        Discount: ₹{couponValidation.discountAmount}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
             </div>
 
             {/* RIGHT COLUMN: STICKY FARE BREAKDOWN CARD */}
@@ -505,14 +713,48 @@ export default function BookCourier() {
                       </div>
                     )}
 
-                    <div style={{ borderTop: '2px dashed #E2E8F0', marginTop: '0.5rem', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748B', textTransform: 'uppercase', fontWeight: '700' }}>Total Estimated Fare</div>
-                        <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>All intra-city taxes included</div>
+                    {form.isScheduled && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#16A34A', background: '#DCFCE7', padding: '6px 10px', borderRadius: '8px' }}>
+                        <span>Scheduled Pickup Discount (5%)</span>
+                        <strong>-₹{(fareEstimate.totalPrice * 0.05).toFixed(2)}</strong>
                       </div>
-                      <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--navy)' }}>
-                        ₹{fareEstimate.totalPrice}
+                    )}
+
+                    {couponValidation && couponValidation.isValid && couponValidation.discountAmount > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#16A34A', background: '#DCFCE7', padding: '6px 10px', borderRadius: '8px' }}>
+                        <span>Coupon Discount ({couponValidation.couponCode})</span>
+                        <strong>-₹{Math.round(couponValidation.discountAmount)}</strong>
                       </div>
+                    )}
+
+                    <div style={{ borderTop: '2px dashed #E2E8F0', marginTop: '0.5rem', paddingTop: '1rem' }}>
+                      {(couponValidation && couponValidation.isValid && couponValidation.discountAmount > 0) || form.isScheduled ? (
+                        <>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748B', marginBottom: '0.75rem' }}>
+                            <span>Subtotal</span>
+                            <span style={{ textDecoration: 'line-through', color: '#94A3B8' }}>₹{fareEstimate.totalPrice}</span>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                            <div>
+                              <div style={{ fontSize: '0.75rem', color: '#16A34A', textTransform: 'uppercase', fontWeight: '700' }}>💰 Final Price After Discount</div>
+                              <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>Discounts applied successfully</div>
+                            </div>
+                            <div style={{ fontSize: '2rem', fontWeight: '800', color: '#16A34A' }}>
+                              ₹{(fareEstimate.totalPrice - (form.isScheduled ? fareEstimate.totalPrice * 0.05 : 0) - (couponValidation?.discountAmount || 0)).toFixed(2)}
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                          <div>
+                            <div style={{ fontSize: '0.75rem', color: '#64748B', textTransform: 'uppercase', fontWeight: '700' }}>Total Estimated Fare</div>
+                            <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>All intra-city taxes included</div>
+                          </div>
+                          <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--navy)' }}>
+                            ₹{fareEstimate.totalPrice}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (

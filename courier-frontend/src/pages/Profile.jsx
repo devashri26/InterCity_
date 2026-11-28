@@ -20,7 +20,10 @@ import {
   Eye, 
   EyeOff, 
   AlertCircle,
-  FileText
+  FileText,
+  Plus,
+  Trash2,
+  Star
 } from 'lucide-react';
 import api from '../api/axios';
 
@@ -48,6 +51,13 @@ export default function Profile() {
   const [pwSaving, setPwSaving] = useState(false);
   const [showPw, setShowPw] = useState({ current: false, newPw: false, confirm: false });
 
+  // Address Book state
+  const [addresses, setAddresses] = useState([]);
+  const [addrLoading, setAddrLoading] = useState(false);
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [addressForm, setAddressForm] = useState({ label: '', recipientName: '', recipientPhone: '', address: '', city: '', state: '', pincode: '', addressType: 'PICKUP', isDefault: false });
+  const [addrMsg, setAddrMsg] = useState(null);
+
   useEffect(() => {
     api.get('/users/me').then(r => {
       setProfile(r.data);
@@ -55,7 +65,55 @@ export default function Profile() {
     }).finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (activeTab === 'address') {
+      loadAddresses();
+    }
+  }, [activeTab]);
+
+  const loadAddresses = async () => {
+    setAddrLoading(true);
+    try {
+      const res = await api.get('/address-book/my-addresses');
+      setAddresses(res.data || []);
+    } catch (err) {
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to load addresses';
+      setAddrMsg({ type: 'error', text: errorMsg });
+    } finally {
+      setAddrLoading(false);
+    }
+  };
+
   const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+
+  const handleSaveAddress = async () => {
+    if (!addressForm.label || !addressForm.address || !addressForm.city || !addressForm.pincode) {
+      setAddrMsg({ type: 'error', text: 'Please fill all required fields' });
+      return;
+    }
+    try {
+      await api.post('/address-book/save', addressForm);
+      setAddressForm({ label: '', recipientName: '', recipientPhone: '', address: '', city: '', state: '', pincode: '', addressType: 'PICKUP', isDefault: false });
+      setShowAddressForm(false);
+      await loadAddresses();
+      setAddrMsg({ type: 'success', text: 'Address saved successfully' });
+    } catch (err) {
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to save address';
+      setAddrMsg({ type: 'error', text: errorMsg });
+    }
+  };
+
+  const handleDeleteAddress = async (addressId) => {
+    if (!window.confirm('Delete this address?')) return;
+    try {
+      await api.delete(`/address-book/${addressId}`);
+      await loadAddresses();
+      setAddrMsg({ type: 'success', text: 'Address deleted' });
+    } catch (err) {
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to delete address';
+      setAddrMsg({ type: 'error', text: errorMsg });
+    }
+  };
 
   const handleAvatarChange = e => {
     const file = e.target.files[0];
@@ -74,9 +132,15 @@ export default function Profile() {
       setForm(res.data.profile);
       setEditing(false);
       setMsg({ type: 'success', text: 'Profile updated successfully.' });
+      
+      // Update auth context with new user data
       if (res.data.profile.name !== user.name) {
         login({ ...user, name: res.data.profile.name, token: localStorage.getItem('token') });
       }
+      
+      // Auto-refresh related pages by notifying listeners
+      window.dispatchEvent(new CustomEvent('profileUpdated', { detail: res.data.profile }));
+      
     } catch {
       setMsg({ type: 'error', text: 'Failed to update profile. Please try again.' });
     } finally {
@@ -117,7 +181,7 @@ export default function Profile() {
 
   const tabs = [
     { id: 'personal', label: 'Personal Information', icon: <User size={16} /> },
-    { id: 'address', label: 'Address & Location', icon: <MapPin size={16} /> },
+    { id: 'address', label: 'Saved Addresses', icon: <MapPin size={16} /> },
     ...(isAgent ? [{ id: 'agent', label: 'Fleet & Vehicle Details', icon: <Truck size={16} /> }] : []),
     { id: 'security', label: 'Security & Password', icon: <ShieldCheck size={16} /> },
   ];
@@ -206,35 +270,68 @@ export default function Profile() {
           </div>
         )}
 
-        {/* TABS SELECTOR */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-          {tabs.map(t => {
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                style={{
-                  padding: '0.65rem 1.2rem',
-                  borderRadius: '12px',
-                  border: 'none',
-                  background: active ? 'var(--navy)' : '#FFFFFF',
-                  color: active ? '#FFFFFF' : '#64748B',
-                  fontWeight: '700',
-                  fontSize: '0.875rem',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  boxShadow: 'var(--shadow-sm)',
-                  transition: 'all 0.15s ease'
-                }}
+        {/* TABS SELECTOR WITH STICKY EDIT BUTTON */}
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {tabs.map(t => {
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  style={{
+                    padding: '0.65rem 1.2rem',
+                    borderRadius: '12px',
+                    border: 'none',
+                    background: active ? 'var(--navy)' : '#FFFFFF',
+                    color: active ? '#FFFFFF' : '#64748B',
+                    fontWeight: '700',
+                    fontSize: '0.875rem',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    boxShadow: 'var(--shadow-sm)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  {t.icon}
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Edit Button on Tabs Row */}
+          <div>
+            {!editing ? (
+              <button 
+                onClick={() => setEditing(true)} 
+                className="btn btn-secondary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderRadius: '10px', padding: '0.65rem 1.25rem', fontWeight: '600' }}
               >
-                {t.icon}
-                {t.label}
+                <Edit3 size={16} /> Edit
               </button>
-            );
-          })}
+            ) : (
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button 
+                  onClick={handleSave} 
+                  disabled={saving} 
+                  className="btn btn-primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderRadius: '10px', padding: '0.65rem 1.25rem', fontWeight: '600' }}
+                >
+                  <Save size={16} /> {saving ? 'Saving...' : 'Save'}
+                </button>
+                <button 
+                  onClick={handleCancel} 
+                  className="btn btn-ghost"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderRadius: '10px', padding: '0.65rem 1rem' }}
+                >
+                  <X size={16} /> Cancel
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* TAB 1: PERSONAL INFO */}
@@ -301,50 +398,131 @@ export default function Profile() {
           </div>
         )}
 
-        {/* TAB 2: ADDRESS */}
+        {/* TAB 2: ADDRESS BOOK */}
         {activeTab === 'address' && (
           <div style={{ background: '#FFFFFF', borderRadius: '20px', padding: '2rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1.5rem' }}>Saved Addresses</h3>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Street Address / Landmark</label>
-                {editing ? (
-                  <textarea name="address" rows={3} className="form-control" value={form.address || ''} onChange={handleChange} placeholder="House / Flat No., Society, Road..." />
-                ) : (
-                  <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.address || 'No street address saved'}</div>
-                )}
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>City</label>
-                  {editing ? (
-                    <input name="city" className="form-control" value={form.city || ''} onChange={handleChange} placeholder="e.g. Pune" />
-                  ) : (
-                    <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.city || 'Not set'}</div>
-                  )}
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>State</label>
-                  {editing ? (
-                    <input name="state" className="form-control" value={form.state || ''} onChange={handleChange} placeholder="e.g. Maharashtra" />
-                  ) : (
-                    <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.state || 'Not set'}</div>
-                  )}
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Pincode</label>
-                  {editing ? (
-                    <input name="pincode" className="form-control" value={form.pincode || ''} onChange={handleChange} placeholder="6-digit PIN" />
-                  ) : (
-                    <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '10px', fontSize: '0.925rem', color: 'var(--navy)' }}>{form.pincode || 'Not set'}</div>
-                  )}
-                </div>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--navy)', margin: 0 }}>Saved Delivery Addresses</h3>
+              <button 
+                onClick={() => setShowAddressForm(!showAddressForm)} 
+                className="btn btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderRadius: '10px', padding: '0.65rem 1rem', fontWeight: '600', fontSize: '0.875rem' }}
+              >
+                <Plus size={16} /> Add New Address
+              </button>
             </div>
+
+            {addrMsg && (
+              <div style={{ padding: '0.75rem 1rem', borderRadius: '10px', background: addrMsg.type === 'success' ? '#DCFCE7' : '#FEE2E2', border: `1px solid ${addrMsg.type === 'success' ? '#86EFAC' : '#FCA5A5'}`, color: addrMsg.type === 'success' ? '#166534' : '#B91C1C', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                {addrMsg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+                <span>{addrMsg.text}</span>
+              </div>
+            )}
+
+            {/* Add Address Form */}
+            {showAddressForm && (
+              <div style={{ background: '#F8FAFC', borderRadius: '15px', padding: '1.5rem', border: '1px solid #E2E8F0', marginBottom: '1.75rem' }}>
+                <h4 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1rem' }}>Add New Address</h4>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Address Label *</label>
+                    <input type="text" placeholder="e.g. Home, Office" className="form-control" value={addressForm.label} onChange={e => setAddressForm({ ...addressForm, label: e.target.value })} />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Type</label>
+                    <select className="form-control" value={addressForm.addressType} onChange={e => setAddressForm({ ...addressForm, addressType: e.target.value })}>
+                      <option value="PICKUP">Pickup</option>
+                      <option value="DELIVERY">Delivery</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Recipient Name</label>
+                    <input type="text" placeholder="Contact person" className="form-control" value={addressForm.recipientName} onChange={e => setAddressForm({ ...addressForm, recipientName: e.target.value })} />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Phone</label>
+                    <input type="text" placeholder="+91 9876543210" className="form-control" value={addressForm.recipientPhone} onChange={e => setAddressForm({ ...addressForm, recipientPhone: e.target.value })} />
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '1rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Street Address *</label>
+                  <textarea rows={2} placeholder="House/Flat No., Street, Landmark..." className="form-control" value={addressForm.address} onChange={e => setAddressForm({ ...addressForm, address: e.target.value })} />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>City *</label>
+                    <input type="text" placeholder="e.g. Pune" className="form-control" value={addressForm.city} onChange={e => setAddressForm({ ...addressForm, city: e.target.value })} />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>State</label>
+                    <input type="text" placeholder="e.g. Maharashtra" className="form-control" value={addressForm.state} onChange={e => setAddressForm({ ...addressForm, state: e.target.value })} />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--navy)', marginBottom: '0.35rem' }}>Pincode *</label>
+                    <input type="text" placeholder="6-digit PIN" className="form-control" value={addressForm.pincode} onChange={e => setAddressForm({ ...addressForm, pincode: e.target.value })} />
+                  </div>
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={addressForm.isDefault} onChange={e => setAddressForm({ ...addressForm, isDefault: e.target.checked })} style={{ accentColor: 'var(--primary)' }} />
+                  <span style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--navy)' }}>Set as default address</span>
+                </label>
+
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <button onClick={handleSaveAddress} className="btn btn-primary" style={{ flex: 1, borderRadius: '10px', fontWeight: '700' }}>Save Address</button>
+                  <button onClick={() => setShowAddressForm(false)} className="btn btn-ghost" style={{ padding: '0.65rem 1.5rem', borderRadius: '10px', fontWeight: '700' }}>Cancel</button>
+                </div>
+              </div>
+            )}
+
+            {/* Addresses List */}
+            {addrLoading ? (
+              <div className="spinner" style={{ margin: '2rem auto' }} />
+            ) : addresses.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '2rem', background: '#F8FAFC', borderRadius: '15px' }}>
+                <MapPin size={40} style={{ color: '#94A3B8', marginBottom: '0.75rem' }} />
+                <p style={{ color: '#64748B', fontSize: '0.925rem', margin: 0 }}>No saved addresses. Add one now!</p>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
+                {addresses.map(addr => (
+                  <div key={addr.addressId} style={{ background: '#F8FAFC', borderRadius: '15px', padding: '1.5rem', border: '1px solid #E2E8F0', position: 'relative' }}>
+                    {addr.isDefault && (
+                      <div style={{ position: 'absolute', top: '1rem', right: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', background: '#DCFCE7', color: '#166534', padding: '3px 8px', borderRadius: '8px', fontWeight: '700' }}>
+                        <Star size={12} fill="currentColor" /> Default
+                      </div>
+                    )}
+
+                    <h4 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '0.5rem' }}>{addr.label}</h4>
+                    <div style={{ fontSize: '0.8rem', color: '#64748B', marginBottom: '0.75rem' }}>
+                      <div style={{ fontWeight: '600', color: 'var(--navy)', marginBottom: '0.25rem' }}>{addr.recipientName}</div>
+                      <div>{addr.address}</div>
+                      <div>{addr.city}, {addr.state} {addr.pincode}</div>
+                      {addr.recipientPhone && <div>{addr.recipientPhone}</div>}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+                      <span style={{ fontSize: '0.7rem', background: addr.addressType === 'PICKUP' ? '#DCFCE7' : '#E0E7FF', color: addr.addressType === 'PICKUP' ? '#166534' : '#3730A3', padding: '2px 6px', borderRadius: '6px', fontWeight: '600' }}>
+                        {addr.addressType}
+                      </span>
+                      <button onClick={() => handleDeleteAddress(addr.addressId)} style={{ marginLeft: 'auto', background: '#FEE2E2', border: 'none', color: '#B91C1C', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', fontWeight: '600' }}>
+                        <Trash2 size={12} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

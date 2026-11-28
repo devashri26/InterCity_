@@ -26,6 +26,7 @@ export default function Payment() {
 
   const booking = location.state?.booking;
   const price = location.state?.price;
+  const discountAmount = location.state?.discountAmount || 0;
 
   useEffect(() => {
     const script = document.createElement('script');
@@ -309,11 +310,25 @@ export default function Payment() {
                   <span style={{ color: 'var(--navy)' }}>{booking.weight} kg • {booking.parcelType}</span>
                 </div>
 
-                <div style={{ borderTop: '1px dashed #E2E8F0', paddingTop: '1rem', marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--navy)' }}>Amount Payable</span>
-                  <span style={{ fontSize: '1.85rem', fontWeight: '800', color: 'var(--navy)' }}>
-                    ₹{price}
-                  </span>
+                <div style={{ borderTop: '1px dashed #E2E8F0', paddingTop: '1rem', marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                    <span style={{ color: '#64748B' }}>Original Fare</span>
+                    <span style={{ color: 'var(--navy)', fontWeight: '600' }}>₹{(price + discountAmount).toFixed(2)}</span>
+                  </div>
+                  
+                  {discountAmount > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#16A34A', fontWeight: '600' }}>
+                      <span>Coupon Discount</span>
+                      <span>-₹{discountAmount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: '0.65rem', borderTop: discountAmount > 0 ? '1px solid #E2E8F0' : 'none' }}>
+                    <span style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--navy)' }}>Amount Payable</span>
+                    <span style={{ fontSize: '1.85rem', fontWeight: '800', color: 'var(--navy)' }}>
+                      ₹{price.toFixed(2)}
+                    </span>
+                  </div>
                 </div>
               </div>
 

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
-import { deliveryAPI } from '../api/services';
+import { deliveryAPI, bookingAcceptanceAPI } from '../api/services';
+import BookingCountdown from '../components/BookingCountdown';
+import ActivityTimeline from '../components/ActivityTimeline';
 import { Link } from 'react-router-dom';
 import VoiceCall from '../components/VoiceCall';
 import { Html5QrcodeScanner } from 'html5-qrcode';
@@ -21,13 +23,18 @@ import {
   Search,
   Check,
   AlertTriangle,
-  RotateCcw
+  RotateCcw,
+  Star,
+  Clock
 } from 'lucide-react';
 
 export default function AgentDashboard() {
   const [tab, setTab] = useState('available');
   const [available, setAvailable] = useState([]);
   const [myDeliveries, setMyDeliveries] = useState([]);
+  const [ratings, setRatings] = useState([]);
+  const [avgRating, setAvgRating] = useState(0);
+  const [loadingRatings, setLoadingRatings] = useState(false);
   const [loading, setLoading] = useState(false);
   const [otpModal, setOtpModal] = useState(null);
   const [failModal, setFailModal] = useState(null);
@@ -35,6 +42,9 @@ export default function AgentDashboard() {
   const [verifyMode, setVerifyMode] = useState('manual');
   const [otpInput, setOtpInput] = useState('');
   const [msg, setMsg] = useState(null);
+  
+  // C15. Booking Acceptance State
+  const [acceptingBookingId, setAcceptingBookingId] = useState(null);
 
   const loadAvailable = async () => {
     try {
@@ -58,10 +68,68 @@ export default function AgentDashboard() {
     }
   };
 
+  const loadAgentRatings = async () => {
+    setLoadingRatings(true);
+    try {
+      const response = await fetch('http://localhost:8080/api/ratings/my-ratings-agent', {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      
+      if (!response.ok) {
+        // If 401 or 403, token might be expired
+        if (response.status === 401 || response.status === 403) {
+          console.error('Auth error loading ratings:', response.status);
+          setRatings([]);
+          setAvgRating(0);
+          setLoadingRatings(false);
+          return;
+        }
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setRatings(Array.isArray(data) ? data : []);
+      
+      // Calculate average rating
+      if (Array.isArray(data) && data.length > 0) {
+        const avg = data.reduce((sum, r) => sum + (r.agentRating || 0), 0) / data.length;
+        setAvgRating(Math.round(avg * 10) / 10);
+      } else {
+        setAvgRating(0);
+      }
+    } catch (e) {
+      console.error('Error loading ratings:', e);
+      setRatings([]);
+      setAvgRating(0);
+    } finally {
+      setLoadingRatings(false);
+    }
+  };
+
   useEffect(() => {
     loadAvailable();
     loadMyDeliveries();
+    loadAgentRatings();
+    
+    // Listen for profile updates and refresh data
+    const handleProfileUpdate = () => {
+      loadMyDeliveries();
+      loadAgentRatings();
+    };
+    
+    window.addEventListener('profileUpdated', handleProfileUpdate);
+    return () => window.removeEventListener('profileUpdated', handleProfileUpdate);
   }, []);
+
+  // Auto-refresh ratings when ratings tab is active
+  useEffect(() => {
+    if (tab === 'ratings') {
+      loadAgentRatings();
+      // Poll for new ratings every 10 seconds while on ratings tab
+      const interval = setInterval(loadAgentRatings, 10000);
+      return () => clearInterval(interval);
+    }
+  }, [tab]);
 
   const handleAccept = async (trackingId) => {
     setLoading(true);
@@ -83,6 +151,10 @@ export default function AgentDashboard() {
       await deliveryAPI.updateStatus(trackingId, status, location);
       setMsg({ type: 'success', text: `Status updated to ${status.replace(/_/g, ' ')}` });
       loadMyDeliveries();
+      // Reload ratings if status becomes DELIVERED (new rating might have been submitted)
+      if (status === 'DELIVERED') {
+        setTimeout(() => loadAgentRatings(), 1000);
+      }
     } catch {
       setMsg({ type: 'error', text: 'Failed to update delivery status' });
     }
@@ -157,8 +229,39 @@ export default function AgentDashboard() {
     }
   };
 
+  // C15. Accept Booking within 5-minute window
+  const handleAcceptBooking = async (trackingId) => {
+    setAcceptingBookingId(trackingId);
+    try {
+      const response = await bookingAcceptanceAPI.acceptBooking(trackingId);
+      
+      if (response.data.success) {
+        setMsg({ type: 'success', text: `Booking ${trackingId} accepted! Customer has been notified.` });
+        
+        // Reload available list and my deliveries
+        setTimeout(() => {
+          loadAvailable();
+          loadMyDeliveries();
+        }, 500);
+      } else {
+        setMsg({ type: 'error', text: response.data.error || 'Failed to accept booking' });
+      }
+    } catch (error) {
+      const errorMsg = error.response?.data?.error || error.message || 'Failed to accept booking';
+      setMsg({ type: 'error', text: errorMsg });
+    } finally {
+      setAcceptingBookingId(null);
+    }
+  };
+
   const nextStatus = (current) => {
-    const flow = { PICKED_UP: 'IN_TRANSIT', IN_TRANSIT: 'OUT_FOR_DELIVERY' };
+    const flow = { 
+      BOOKED: 'PICKED_UP',
+      AGENT_ASSIGNED: 'PICKED_UP',
+      PICKED_UP: 'IN_TRANSIT', 
+      IN_TRANSIT: 'OUT_FOR_DELIVERY',
+      OUT_FOR_DELIVERY: 'DELIVERED'
+    };
     return flow[current] || null;
   };
 
@@ -238,6 +341,27 @@ export default function AgentDashboard() {
           >
             <Truck size={18} /> My Active Deliveries ({myDeliveries.length})
           </button>
+
+          <button
+            onClick={() => setTab('ratings')}
+            style={{
+              padding: '0.75rem 1.5rem',
+              borderRadius: '12px',
+              border: 'none',
+              background: tab === 'ratings' ? 'var(--navy)' : '#FFFFFF',
+              color: tab === 'ratings' ? '#FFFFFF' : '#64748B',
+              fontWeight: '700',
+              fontSize: '0.9rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <Star size={18} /> My Ratings ({ratings.length})
+          </button>
         </div>
 
         {/* TAB 1: AVAILABLE PARCELS */}
@@ -276,9 +400,18 @@ export default function AgentDashboard() {
                       <StatusBadge status={c.status} />
                     </div>
                     <div style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--primary)' }}>
-                      ₹{c.price} <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '500' }}>Payout</span>
+                      ₹{(c.price - (c.discountAmount || 0)).toFixed(2)} <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '500' }}>Payout</span>
                     </div>
                   </div>
+
+                  {/* C15. Countdown for SEARCHING_FOR_AGENT */}
+                  {c.status === 'SEARCHING_FOR_AGENT' && c.acceptanceDeadline && (
+                    <BookingCountdown
+                      acceptanceDeadline={c.acceptanceDeadline}
+                      status={c.status}
+                      onExpired={() => loadAvailable()}
+                    />
+                  )}
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
                     <div>
@@ -298,18 +431,70 @@ export default function AgentDashboard() {
                       </div>
                       <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{c.weight} kg • {c.parcelType}</div>
                     </div>
+
+                    {c.scheduledPickupAt && (
+                      <div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700', textTransform: 'uppercase' }}>📅 Scheduled Pickup</div>
+                        <div style={{ fontSize: '0.9rem', color: '#16A34A', fontWeight: '700', marginTop: '3px' }}>
+                          {new Date(c.scheduledPickupAt).toLocaleString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
-                    <button
-                      onClick={() => handleAccept(c.trackingId)}
-                      disabled={loading}
-                      className="btn btn-primary"
-                      style={{ padding: '0.65rem 1.5rem', borderRadius: '10px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                    >
-                      <CheckCircle2 size={16} /> Accept & Start Route
-                    </button>
+                    {/* C15. For SEARCHING_FOR_AGENT - Accept with new API */}
+                    {c.status === 'SEARCHING_FOR_AGENT' ? (
+                      <button
+                        onClick={() => handleAcceptBooking(c.trackingId)}
+                        disabled={loading || acceptingBookingId === c.trackingId}
+                        className="btn btn-primary"
+                        style={{ 
+                          padding: '0.65rem 1.5rem', 
+                          borderRadius: '10px', 
+                          fontWeight: '700', 
+                          display: 'inline-flex', 
+                          alignItems: 'center', 
+                          gap: '0.5rem',
+                          opacity: acceptingBookingId === c.trackingId ? 0.6 : 1
+                        }}
+                      >
+                        {acceptingBookingId === c.trackingId ? (
+                          <>
+                            <Clock size={16} style={{ animation: 'spin 1s linear infinite' }} /> Accepting...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 size={16} /> Accept Booking
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      /* Legacy accept button for other statuses */
+                      <button
+                        onClick={() => handleAccept(c.trackingId)}
+                        disabled={loading}
+                        className="btn btn-primary"
+                        style={{ padding: '0.65rem 1.5rem', borderRadius: '10px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+                      >
+                        <CheckCircle2 size={16} /> Accept & Start Route
+                      </button>
+                    )}
                   </div>
+                  
+                  <style>{`
+                    @keyframes spin {
+                      from { transform: rotate(0deg); }
+                      to { transform: rotate(360deg); }
+                    }
+                  `}</style>
                 </div>
               ))
             )}
@@ -385,7 +570,26 @@ export default function AgentDashboard() {
                         {c.receiverName} • {c.receiverPhone}
                       </div>
                     </div>
+
+                    {c.scheduledPickupAt && (
+                      <div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700', textTransform: 'uppercase' }}>📅 Scheduled Pickup</div>
+                        <div style={{ fontSize: '0.9rem', color: '#16A34A', fontWeight: '700', marginTop: '3px' }}>
+                          {new Date(c.scheduledPickupAt).toLocaleString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
+
+                  {/* ACTIVITY TIMELINE */}
+                  <ActivityTimeline booking={c} />
 
                   {/* ACTION CONTROLS */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem' }}>
@@ -585,6 +789,78 @@ export default function AgentDashboard() {
                   Cancel
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: AGENT RATINGS */}
+        {tab === 'ratings' && (
+          <div>
+            {/* Stats Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
+              <div style={{ background: '#FFFFFF', borderRadius: '16px', padding: '1.5rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '500', marginBottom: '0.5rem', textTransform: 'uppercase' }}>Average Rating</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ fontSize: '1.8rem', fontWeight: '800', color: 'var(--navy)' }}>{avgRating}</div>
+                  <Star size={24} style={{ color: '#F59E0B', fill: '#F59E0B' }} />
+                </div>
+              </div>
+              <div style={{ background: '#FFFFFF', borderRadius: '16px', padding: '1.5rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '500', marginBottom: '0.5rem', textTransform: 'uppercase' }}>Total Ratings</div>
+                <div style={{ fontSize: '1.8rem', fontWeight: '800', color: 'var(--navy)' }}>{ratings.length}</div>
+              </div>
+            </div>
+
+            {/* Ratings List */}
+            <div style={{ background: '#FFFFFF', borderRadius: '18px', padding: '1.75rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'var(--navy)', marginBottom: '1.5rem' }}>
+                Customer Feedback
+              </h3>
+
+              {loadingRatings ? (
+                <div style={{ textAlign: 'center', padding: '2rem' }}>
+                  <div className="spinner" style={{ width: 36, height: 36, margin: '0 auto' }} />
+                </div>
+              ) : ratings.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '2.5rem', color: '#94A3B8' }}>
+                  <Star size={40} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
+                  <p style={{ fontSize: '0.95rem' }}>No ratings yet. Complete more deliveries to earn customer feedback!</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {ratings.map((rating, idx) => (
+                    <div key={idx} style={{ background: '#F8FAFC', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E2E8F0' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+                        <div>
+                          <div style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--navy)' }}>
+                            Shipment: {rating.trackingId}
+                          </div>
+                          <div style={{ fontSize: '0.8rem', color: '#94A3B8', marginTop: '2px' }}>
+                            {new Date(rating.createdAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '2px' }}>
+                          {[...Array(5)].map((_, i) => (
+                            <Star 
+                              key={i} 
+                              size={16} 
+                              style={{ 
+                                color: i < rating.agentRating ? '#F59E0B' : '#E5E7EB',
+                                fill: i < rating.agentRating ? '#F59E0B' : 'transparent'
+                              }} 
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      {rating.review && (
+                        <p style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.75rem', fontStyle: 'italic' }}>
+                          "{rating.review}"
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

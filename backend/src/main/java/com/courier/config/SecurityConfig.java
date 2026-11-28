@@ -39,8 +39,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/payment/razorpay-key").permitAll()
                 .requestMatchers("/api/payment/cod").permitAll()
                 .requestMatchers("/api/ai/**").permitAll()
-                // Allow courier-related endpoints (including OTP) so Track page can display OTP.
-                .requestMatchers("/api/courier/**").permitAll()
+                // Public courier endpoints (by tracking ID only)
+                .requestMatchers("/api/courier/calculate-fare").permitAll()
+                // Protected: Requires authentication
+                .requestMatchers("/api/courier/my").authenticated()
+                .requestMatchers("/api/courier").authenticated()
+                .requestMatchers("/api/coupons/validate").permitAll()
                 .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                 .anyRequest().authenticated()

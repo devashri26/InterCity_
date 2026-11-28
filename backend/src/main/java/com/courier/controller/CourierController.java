@@ -59,8 +59,17 @@ public class CourierController {
     }
 
     @GetMapping("/my")
-    public ResponseEntity<List<Courier>> getMyCouriers(org.springframework.security.core.Authentication auth) {
-        return ResponseEntity.ok(courierService.getMyCouriers(auth.getName()));
+    public ResponseEntity<?> getMyCouriers(org.springframework.security.core.Authentication auth) {
+        try {
+            if (auth == null || auth.getName() == null) {
+                return ResponseEntity.status(401).body(Map.of("message", "Unauthorized - Please login"));
+            }
+            List<Courier> couriers = courierService.getMyCouriers(auth.getName());
+            return ResponseEntity.ok(couriers);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(400).body(Map.of("message", e.getMessage() != null ? e.getMessage() : "Failed to fetch couriers"));
+        }
     }
 
     @GetMapping("/{trackingId}/otp")

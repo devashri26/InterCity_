@@ -71,7 +71,6 @@ export default function TrackParcel() {
   ]);
   const [aiInput, setAiInput] = useState('');
   const [aiChatLoading, setAiChatLoading] = useState(false);
-  const [chatTab, setChatTab] = useState('agent'); // 'agent' | 'ai'
   const [rescheduleModal, setRescheduleModal] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState('Tomorrow 10:00 AM - 01:00 PM');
   const [altAddress, setAltAddress] = useState('');
@@ -550,142 +549,105 @@ export default function TrackParcel() {
                   </div>
                 )}
 
-                {/* 2. TABBED AGENT & AI CHATBOX */}
+                {/* 2. DIRECT CHAT & CALL SECTION */}
                 <div style={{ background: '#FFFFFF', borderRadius: '18px', padding: '1.75rem', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
                   
-                  {/* Tab Selector */}
-                  <div style={{ display: 'flex', background: '#F1F5F9', padding: '4px', borderRadius: '12px', marginBottom: '1.25rem' }}>
-                    <button 
-                      type="button"
-                      onClick={() => setChatTab('agent')}
-                      style={{
-                        flex: 1,
-                        padding: '0.6rem',
-                        borderRadius: '10px',
-                        border: 'none',
-                        background: chatTab === 'agent' ? '#FFFFFF' : 'transparent',
-                        color: chatTab === 'agent' ? 'var(--navy)' : '#64748B',
-                        fontWeight: '700',
-                        fontSize: '0.85rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.4rem',
-                        boxShadow: chatTab === 'agent' ? '0 2px 6px rgba(0,0,0,0.05)' : 'none',
-                        transition: 'all 0.2s'
-                      }}
-                    >
-                      <Phone size={15} /> Partner Dispatch
-                    </button>
-
-                    <button 
-                      type="button"
-                      onClick={() => setChatTab('ai')}
-                      style={{
-                        flex: 1,
-                        padding: '0.6rem',
-                        borderRadius: '10px',
-                        border: 'none',
-                        background: chatTab === 'ai' ? 'var(--primary)' : 'transparent',
-                        color: chatTab === 'ai' ? '#FFFFFF' : '#64748B',
-                        fontWeight: '700',
-                        fontSize: '0.85rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.4rem',
-                        boxShadow: chatTab === 'ai' ? '0 2px 6px rgba(249,115,22,0.3)' : 'none',
-                        transition: 'all 0.2s'
-                      }}
-                    >
-                      <Bot size={15} /> AI Assistant
-                    </button>
+                  {/* Header with Chat & Call Buttons */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--navy)', margin: '0 0 0.3rem 0' }}>
+                        Connect with Agent
+                      </h3>
+                      <p style={{ fontSize: '0.8rem', color: '#64748B', margin: 0 }}>
+                        Assigned Agent: <strong>{courier.assignedAgent?.name || 'Searching fleet...'}</strong>
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <VoiceCall 
+                        trackingId={courier.trackingId} 
+                        label="📞 Call Partner"
+                        disabled={false}
+                      />
+                      <div style={{ display: 'inline-flex', alignItems: 'center' }}>
+                        <ChatBox trackingId={courier.trackingId} />
+                      </div>
+                    </div>
                   </div>
 
-                  {/* AGENT DISPATCH VIEW */}
-                  {chatTab === 'agent' ? (
-                    <div>
-                      <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div style={{ fontSize: '0.85rem', color: '#64748B' }}>
-                          Assigned Agent: <strong style={{ color: 'var(--navy)' }}>{courier.assignedAgent?.name || 'Searching fleet...'}</strong>
-                        </div>
-                        {user && courier.assignedAgent && (
-                          <VoiceCall 
-                            trackingId={courier.trackingId} 
-                            label="Call Partner"
-                            disabled={false}
-                          />
-                        )}
-                      </div>
+                  {/* AI ASSISTANT TAB */}
+                  <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+                      <Bot size={18} style={{ color: 'var(--primary)' }} />
+                      <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--navy)', margin: 0 }}>
+                        AI Assistant
+                      </h4>
+                    </div>
 
-                      {user && courier.assignedAgent ? (
+                    {courier.assignedAgent && (
+                      <div style={{ marginBottom: '2rem' }}>
                         <ChatBox trackingId={courier.trackingId} />
-                      ) : (
-                        <div style={{ textAlign: 'center', padding: '2rem 1rem', background: '#F8FAFC', borderRadius: '12px', border: '1px dashed #CBD5E1' }}>
-                          <p style={{ color: '#64748B', fontSize: '0.85rem', marginBottom: '0.5rem' }}>
-                            {courier.assignedAgent ? 'Please sign in to message your delivery partner directly.' : 'Direct driver chat unlocks as soon as an agent accepts your parcel.'}
-                          </p>
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+                      <Bot size={18} style={{ color: 'var(--primary)' }} />
+                      <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--navy)', margin: 0 }}>
+                        Ask Intercity AI
+                      </h4>
+                    </div>
+
+                    <div style={{ height: '260px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.75rem', background: '#F8FAFC', borderRadius: '12px', marginBottom: '1rem' }}>
+                      {aiMessages.map((m, idx) => (
+                        <div 
+                          key={idx}
+                          style={{
+                            alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                            maxWidth: '85%',
+                            padding: '0.65rem 0.95rem',
+                            borderRadius: m.role === 'user' ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
+                            background: m.role === 'user' ? 'var(--primary)' : '#FFFFFF',
+                            color: m.role === 'user' ? '#FFFFFF' : 'var(--navy)',
+                            fontSize: '0.85rem',
+                            border: m.role === 'user' ? 'none' : '1px solid #E2E8F0',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                            lineHeight: '1.45'
+                          }}
+                        >
+                          {m.text}
+                        </div>
+                      ))}
+                      {aiChatLoading && (
+                        <div style={{ alignSelf: 'flex-start', fontSize: '0.75rem', color: '#64748B', fontStyle: 'italic', padding: '4px' }}>
+                          Intercity AI is typing...
                         </div>
                       )}
                     </div>
-                  ) : (
-                    /* AI LOGISTICS CHATBOT */
-                    <div>
-                      <div style={{ height: '260px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.75rem', background: '#F8FAFC', borderRadius: '12px', marginBottom: '1rem' }}>
-                        {aiMessages.map((m, idx) => (
-                          <div 
-                            key={idx}
-                            style={{
-                              alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                              maxWidth: '85%',
-                              padding: '0.65rem 0.95rem',
-                              borderRadius: m.role === 'user' ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
-                              background: m.role === 'user' ? 'var(--primary)' : '#FFFFFF',
-                              color: m.role === 'user' ? '#FFFFFF' : 'var(--navy)',
-                              fontSize: '0.85rem',
-                              border: m.role === 'user' ? 'none' : '1px solid #E2E8F0',
-                              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                              lineHeight: '1.45'
-                            }}
-                          >
-                            {m.text}
-                          </div>
-                        ))}
-                        {aiChatLoading && (
-                          <div style={{ alignSelf: 'flex-start', fontSize: '0.75rem', color: '#64748B', fontStyle: 'italic', padding: '4px' }}>
-                            Intercity AI is typing...
-                          </div>
-                        )}
-                      </div>
 
-                      <form onSubmit={handleAiSend} style={{ display: 'flex', gap: '0.5rem' }}>
-                        <input
-                          placeholder="e.g. When will my package arrive?"
-                          value={aiInput}
-                          onChange={e => setAiInput(e.target.value)}
-                          disabled={aiChatLoading}
-                          style={{
-                            flex: 1,
-                            padding: '0.65rem 0.95rem',
-                            borderRadius: '10px',
-                            border: '1px solid #CBD5E1',
-                            fontSize: '0.85rem',
-                            outline: 'none'
-                          }}
-                        />
-                        <button
-                          type="submit"
-                          disabled={!aiInput.trim() || aiChatLoading}
-                          className="btn btn-primary"
-                          style={{ padding: '0.65rem 1rem', borderRadius: '10px' }}
-                        >
-                          <Send size={15} />
-                        </button>
-                      </form>
-                    </div>
-                  )}
+                    <form onSubmit={handleAiSend} style={{ display: 'flex', gap: '0.5rem' }}>
+                      <input
+                        placeholder="Ask me about delivery status, tracking, or driver details..."
+                        value={aiInput}
+                        onChange={e => setAiInput(e.target.value)}
+                        disabled={aiChatLoading}
+                        style={{
+                          flex: 1,
+                          padding: '0.65rem 0.95rem',
+                          borderRadius: '10px',
+                          border: '1px solid #CBD5E1',
+                          fontSize: '0.85rem',
+                          outline: 'none'
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={!aiInput.trim() || aiChatLoading}
+                        className="btn btn-primary"
+                        style={{ padding: '0.65rem 1rem', borderRadius: '10px' }}
+                      >
+                        <Send size={15} />
+                      </button>
+                    </form>
+                  </div>
 
                 </div>
 

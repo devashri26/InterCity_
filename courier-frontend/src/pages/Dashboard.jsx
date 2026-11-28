@@ -139,7 +139,7 @@ export default function Dashboard() {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
                   <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--navy)' }}>
-                    ₹{c.price}
+                    ₹{(c.price - (c.discountAmount || 0)).toFixed(2)}
                   </span>
                   <Link 
                     to={`/track?id=${c.trackingId}`}
@@ -219,7 +219,7 @@ export default function Dashboard() {
                       {c.weight} kg
                     </td>
                     <td style={{ padding: '1rem 1.5rem', fontWeight: '700', color: 'var(--navy)' }}>
-                      ₹{c.price}
+                      ₹{(c.price - (c.discountAmount || 0)).toFixed(2)}
                     </td>
                     <td style={{ padding: '1rem 1.5rem' }}>
                       <StatusBadge status={c.status} />

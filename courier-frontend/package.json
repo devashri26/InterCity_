@@ -13,6 +13,8 @@
     "@stomp/stompjs": "^7.3.0",
     "axios": "^1.13.6",
     "html5-qrcode": "^2.3.8",
+    "jspdf": "^2.5.1",
+    "jspdf-autotable": "^3.5.31",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.82.0",
     "qrcode.react": "^4.2.0",

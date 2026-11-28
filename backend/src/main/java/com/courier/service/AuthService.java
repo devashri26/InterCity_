@@ -41,8 +41,24 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setPhone(req.getPhone());
 
-        if (req.getRole() != null) {
-            user.setRole(User.Role.valueOf(req.getRole().toUpperCase()));
+        // Set role - defaults to CUSTOMER if not specified
+        if (req.getRole() != null && !req.getRole().isEmpty()) {
+            try {
+                User.Role role = User.Role.valueOf(req.getRole().toUpperCase());
+                user.setRole(role);
+                
+                // If registering as DELIVERY_AGENT, set agent defaults
+                if (role == User.Role.DELIVERY_AGENT) {
+                    user.setVehicleType("Bike");  // Default vehicle type
+                    user.setAgentZone("Central");  // Default zone
+                    System.out.println("[AuthService] ✓ Delivery Agent registered: " + req.getEmail() + 
+                        " | Vehicle: Bike | Zone: Central");
+                }
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException("Invalid role: " + req.getRole());
+            }
+        } else {
+            user.setRole(User.Role.CUSTOMER);  // Default role
         }
 
         userRepository.save(user);
